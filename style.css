@@ -1,0 +1,56 @@
+/* Animated Conveyor Track Lines */
+.conveyor-texture {
+  background: repeating-linear-gradient(
+    45deg,
+    #1e293b,
+    #1e293b 15px,
+    #0f172a 15px,
+    #0f172a 30px
+  );
+  animation: beltMove 2s linear infinite;
+}
+
+@keyframes beltMove {
+  0% { background-position: 0 0; }
+  100% { background-position: 60px 0; }
+}
+
+/* Package Dragging & Drop Animation */
+.package-card {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  user-select: none;
+  touch-action: none;
+}
+
+.package-card:hover {
+  transform: translateY(-4px) scale(1.02);
+  box-shadow: 0 10px 25px -5px rgba(99, 102, 241, 0.4);
+}
+
+.package-card.dragging {
+  opacity: 0.75;
+  transform: scale(1.08);
+  cursor: grabbing;
+}
+
+/* Sorting Bin Highlight when dragging package over */
+.bin-dropzone.drag-over {
+  border-color: #6366f1 !important;
+  background-color: rgba(99, 102, 241, 0.15) !important;
+  transform: scale(1.02);
+}
+
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #0f172a;
+}
+::-webkit-scrollbar-thumb {
+  background: #334155;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #475569;
+}
