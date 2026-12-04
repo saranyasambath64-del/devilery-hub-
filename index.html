@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Delivery Hub Simulation - Logistics Tycoon</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Tone.js for Sound Effects -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap');
+
+        * {
+            font-family: 'Outfit', sans-serif;
+            user-select: none;
+        }
+
+        .mono-font {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.6);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #3b82f6;
+            border-radius: 4px;
+        }
+
+        /* Conveyor Belt Animation */
+        @keyframes conveyorMove {
+            0% { background-position: 0 0; }
+            100% { background-position: 40px 0; }
+        }
+
+        .conveyor-belt {
+            background: repeating-linear-gradient(
+                90deg,
+                #1e293b,
+                #1e293b 20px,
+                #334155 20px,
+                #334155 40px
+            );
+            animation: conveyorMove 1s linear infinite;
+        }
+
+        .conveyor-belt.paused {
+            animation-play-state: paused;
+        }
+
+        /* Glowing Effects */
+        .glow-blue {
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.5);
+        }
+        .glow-amber {
+            box-shadow: 0 0 15px rgba(245, 158, 11, 0.5);
+        }
+        .glow-emerald {
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.5);
+        }
+
+        /* Package Drag & Hover Animations */
+        .package-card {
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+            cursor: grab;
+        }
+        .package-card:active {
+            cursor: grabbing;
+            transform: scale(1.05) rotate(2deg);
+        }
+
+        .bin-target {
+            transition: all 0.2s ease;
+        }
+        .bin-target.drag-over {
+            transform: scale(1.03);
+            border-color: #3b82f6;
+            background-color: rgba(59, 130, 246, 0.15);
+        }
+
+        /* Scan Line Effect */
+        .scanner-beam {
+            background: linear-gradient(180deg, rgba(59,130,246,0) 0%, rgba(59,130,246,0.6) 50%, rgba(59,130,246,0) 100%);
+            animation: scan 2s linear infinite alternate;
+        }
+        @keyframes scan {
+            0% { top: 0%; }
+            100% { top: 85%; }
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen overflow-x-hidden flex flex-col justify-between">
+
+    <!-- TOP HEADER / NAV BAR -->
+    <header class="bg-slate-900 border-b border-slate-800 px-4 py-3 flex flex-wrap justify-between items-center shadow-lg sticky top-0 z-40">
+        <div class="flex items-center space-x-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center shadow-md">
+                <i class="fa-solid font-bold text-white text-xl fa-boxes-packing"></i>
+            </div>
+            <div>
+                <h1 class="text-xl font-extrabold tracking-tight bg-gradient-to-r from-blue-400 to-indigo-300 bg-clip-text text-transparent">LOGI-HUB 2D</h1>
+                <p class="text-xs text-slate-400 font-medium">Core Simulation Dispatch Engine</p>
+            </div>
+        </div>
+
+        <!-- Dynamic Shift Stats (Visible in game) -->
+        <div id="topStatsBar" class="hidden flex-wrap items-center gap-4 text-sm font-semibold mt-2 sm:mt-0">
+            <div class="bg-slate-800/80 border border-slate-700/60 px-3 py-1.5 rounded-lg flex items-center gap-2">
+                <i class="fa-solid fa-layer-group text-blue-400"></i>
+                <span class="text-slate-400 text-xs">PHASE:</span>
+                <span id="statPhase" class="text-amber-400 font-bold">1 / 10</span>
+            </div>
+            <div class="bg-slate-800/80 border border-slate-700/60 px-3 py-1.5 rounded-lg flex items-center gap-2">
+                <i class="fa-solid fa-dollar-sign text-emerald-400"></i>
+                <span class="text-slate-400 text-xs">REV:</span>
+                <span id="statRevenue" class="text-emerald-400 font-mono font-bold">$0</span>
+            </div>
+            <div class="bg-slate-800/80 border border-slate-700/60 px-3 py-1.5 rounded-lg flex items-center gap-2">
+                <i class="fa-solid fa-bullseye text-indigo-400"></i>
+                <span class="text-slate-400 text-xs">ACCURACY:</span>
+                <span id="statAccuracy" class="text-indigo-400 font-mono font-bold">100%</span>
+            </div>
+            <div class="bg-slate-800/80 border border-slate-700/60 px-3 py-1.5 rounded-lg flex items-center gap-2">
+                <i class="fa-solid fa-clock text-rose-400"></i>
+                <span class="text-slate-400 text-xs">SHIFT TIME:</span>
+                <span id="statTimer" class="text-rose-400 font-mono font-bold">02:00</span>
+            </div>
+        </div>
+
+        <!-- System Actions -->
+        <div class="flex items-center gap-2">
+            <button id="soundToggleBtn" onclick="toggleAudio()" class="p-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-slate-300 transition">
+                <i id="soundIcon" class="fa-solid fa-volume-high"></i>
+            </button>
+            <button id="pauseBtn" onclick="togglePause()" class="hidden px-3 py-1.5 bg-amber-600/20 text-amber-300 border border-amber-500/40 hover:bg-amber-600/30 rounded-lg font-semibold text-xs transition">
+                <i class="fa-solid fa-pause mr-1"></i> PAUSE
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN GAME CONTAINER -->
+    <main class="flex-grow p-4 max-w-7xl mx-auto w-full flex flex-col justify-center">
+
+        <!-- ==================== LOGIN / SESSION SCREEN ==================== -->
+        <div id="loginScreen" class="max-w-md w-full mx-auto bg-slate-900 border border-slate-800 rounded-2xl p-8 shadow-2xl relative overflow-hidden my-auto">
+            <div class="absolute -top-12 -right-12 w-36 h-36 bg-blue-600/20 rounded-full blur-2xl"></div>
+            <div class="text-center mb-8 relative z-10">
+                <div class="inline-flex p-4 rounded-2xl bg-blue-600/10 border border-blue-500/20 text-blue-400 mb-3">
+                    <i class="fa-solid fa-id-card text-4xl"></i>
+                </div>
+                <h2 class="text-2xl font-bold text-white">Dispatcher Login</h2>
+                <p class="text-slate-400 text-sm mt-1">Enter credentials to initialize Hub Simulation G0290 Core</p>
+            </div>
+
+            <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4 relative z-10">
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Dispatcher ID / Name</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-user absolute left-3 top-3.5 text-slate-500"></i>
+                        <input type="text" id="dispatcherName" required value="Alex_Rover" placeholder="Enter Operator Call-sign" class="w-full bg-slate-950 border border-slate-700 rounded-xl py-2.5 pl-10 pr-4 text-slate-100 focus:outline-none focus:border-blue-500 text-sm">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Hub Sector Assign</label>
+                    <select id="hubSectorSelect" class="w-full bg-slate-950 border border-slate-700 rounded-xl py-2.5 px-3 text-slate-100 focus:outline-none focus:border-blue-500 text-sm">
+                        <option value="Sector-A">Sector Alpha (Standard Freight)</option>
+                        <option value="Sector-B">Sector Beta (Priority Express)</option>
+                        <option value="Sector-C">Sector Gamma (Hazardous/Heavy Special)</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Difficulty Mode</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="difficulty" value="easy" class="peer hidden">
+                            <div class="text-center py-2 rounded-lg border border-slate-700 peer-checked:border-emerald-500 peer-checked:bg-emerald-500/10 text-xs font-semibold text-slate-400 peer-checked:text-emerald-400">Easy</div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="difficulty" value="normal" checked class="peer hidden">
+                            <div class="text-center py-2 rounded-lg border border-slate-700 peer-checked:border-blue-500 peer-checked:bg-blue-500/10 text-xs font-semibold text-slate-400 peer-checked:text-blue-400">Normal</div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="difficulty" value="expert" class="peer hidden">
+                            <div class="text-center py-2 rounded-lg border border-slate-700 peer-checked:border-rose-500 peer-checked:bg-rose-500/10 text-xs font-semibold text-slate-400 peer-checked:text-rose-400">Expert</div>
+                        </label>
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full py-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold rounded-xl shadow-lg transition transform active:scale-95 text-sm flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-right-to-bracket"></i> START DISPATCH SHIFT
+                </button>
+            </form>
+        </div>
+
+        <!-- ==================== GAMEPLAY DASHBOARD ==================== -->
+        <div id="gameplayScreen" class="hidden flex-col gap-4">
+
+            <!-- PHASE BANNER & TASK GOALS -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-wrap justify-between items-center gap-4">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span id="phaseBadge" class="bg-blue-600/20 border border-blue-500/40 text-blue-400 text-xs px-2.5 py-0.5 rounded-full font-bold">PHASE 1</span>
+                        <h2 id="phaseTitle" class="text-lg font-bold text-white">Local Neighborhood Delivery</h2>
+                    </div>
+                    <p id="phaseDesc" class="text-xs text-slate-400 mt-1">Sort urban packages by zone and assign to Courier Vans and E-Bikes.</p>
+                </div>
+                <div class="flex items-center gap-4">
+                    <div class="text-right">
+                        <div class="text-xs text-slate-400 uppercase">Phase Quota</div>
+                        <div class="text-sm font-bold text-emerald-400"><span id="packagesProcessed">0</span> / <span id="quotaTarget">10</span></div>
+                    </div>
+                    <!-- Stress Level Meter -->
+                    <div class="w-32">
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-slate-400">Hub Congestion</span>
+                            <span id="stressValue" class="text-amber-400 font-bold">0%</span>
+                        </div>
+                        <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                            <div id="stressBar" class="bg-emerald-500 h-full w-0 transition-all duration-300"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MAIN WORKSPACE GRID -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+                <!-- LEFT SIDE: CONVEYOR BELT & SPAWNED PACKAGES (5 COLS) -->
+                <div class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between min-h-[420px] relative overflow-hidden">
+                    <div class="flex justify-between items-center mb-2 z-10">
+                        <h3 class="text-sm font-bold text-slate-300 flex items-center gap-2">
+                            <i class="fa-solid fa-conveyor-belt text-blue-400"></i> CONVEYOR FEED LINE
+                        </h3>
+                        <span id="conveyorSpeedBadge" class="text-xs bg-slate-800 border border-slate-700 px-2 py-0.5 rounded text-slate-400 font-mono">1.0x Speed</span>
+                    </div>
+
+                    <!-- Visual Conveyor Belt Container -->
+                    <div class="relative my-auto py-6">
+                        <!-- Background Conveyor Lane -->
+                        <div id="conveyorTrack" class="conveyor-belt h-36 rounded-xl border-y-4 border-slate-700 relative flex items-center px-4 overflow-x-auto gap-4 scrollbar-none">
+                            <!-- Scanner Gate -->
+                            <div class="absolute left-1/2 -translate-x-1/2 top-0 bottom-0 w-12 border-x-2 border-blue-500/50 bg-blue-500/5 pointer-events-none z-20 flex items-center justify-center">
+                                <div class="scanner-beam w-full h-full absolute"></div>
+                                <span class="text-[9px] text-blue-400 font-mono font-bold rotate-90 opacity-75">SCANNER</span>
+                            </div>
+
+                            <!-- Packages will spawn dynamically here -->
+                            <div id="conveyorItems" class="flex gap-4 items-center min-w-full z-10 py-2"></div>
+                        </div>
+                    </div>
+
+                    <!-- Sorting Quick Controls / Scanner Info -->
+                    <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 z-10 flex items-center justify-between">
+                        <div id="scannerPackageDetails" class="text-xs text-slate-400">
+                            <span class="text-slate-500">Selected Package:</span> <strong class="text-slate-200">None</strong>
+                        </div>
+                        <div class="text-xs text-slate-500">
+                            Drag items or click bin to route.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CENTER & RIGHT: SORTING BINS & VEHICLE BAYS (7 COLS) -->
+                <div class="lg:col-span-7 flex flex-col gap-4">
+
+                    <!-- SORTING BINS ROW -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+                        <h3 class="text-sm font-bold text-slate-300 mb-3 flex items-center gap-2">
+                            <i class="fa-solid fa-filter text-indigo-400"></i> SORTING BINS (DESTINATION & TYPE)
+                        </h3>
+
+                        <div id="sortingBinsGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                            <!-- Dynamically Generated Bins according to Level Phase -->
+                        </div>
+                    </div>
+
+                    <!-- VEHICLE LOADING BAYS -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex-grow flex flex-col justify-between">
+                        <div class="flex justify-between items-center mb-3">
+                            <h3 class="text-sm font-bold text-slate-300 flex items-center gap-2">
+                                <i class="fa-solid fa-truck-ramp-box text-emerald-400"></i> DISPATCH & VEHICLE LOADING BAYS
+                            </h3>
+                            <span class="text-xs text-slate-400">Assign sorted bins & dispatch when loaded</span>
+                        </div>
+
+                        <div id="vehicleBaysContainer" class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                            <!-- Dynamic Vehicles Spawn Here -->
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- ==================== PHASE COMPLETED MODAL ==================== -->
+        <div id="phaseCompleteModal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 text-center shadow-2xl relative overflow-hidden">
+                <div class="w-16 h-16 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl flex items-center justify-center mx-auto text-emerald-400 text-3xl mb-4">
+                    <i class="fa-solid fa-trophy"></i>
+                </div>
+                <h3 id="modalTitle" class="text-2xl font-bold text-white">Phase 1 Complete!</h3>
+                <p id="modalSubtitle" class="text-sm text-slate-400 mt-1">Excellent dispatch management, Operator!</p>
+
+                <div class="my-6 bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-2 text-sm text-left">
+                    <div class="flex justify-between text-slate-400">
+                        <span>Packages Sorted:</span>
+                        <strong id="modalSortedCount" class="text-slate-100">10</strong>
+                    </div>
+                    <div class="flex justify-between text-slate-400">
+                        <span>Accuracy Bonus:</span>
+                        <strong id="modalAccuracy" class="text-emerald-400">+$150</strong>
+                    </div>
+                    <div class="flex justify-between text-slate-400">
+                        <span>Shift Revenue Earned:</span>
+                        <strong id="modalRevenue" class="text-emerald-400">$650</strong>
+                    </div>
+                </div>
+
+                <button id="nextPhaseBtn" onclick="advanceToNextPhase()" class="w-full py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl shadow-lg transition">
+                    CONTINUE TO NEXT PHASE <i class="fa-solid fa-arrow-right ml-1"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- ==================== SHIFT OVER / GAME OVER MODAL ==================== -->
+        <div id="gameOverModal" class="hidden fixed inset-0 bg-slate-950/90 backdrop-blur-md z-50 flex items-center justify-center p-4">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 text-center shadow-2xl">
+                <div class="w-16 h-16 bg-rose-500/10 border border-rose-500/30 rounded-2xl flex items-center justify-center mx-auto text-rose-400 text-3xl mb-4">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+                <h3 class="text-2xl font-bold text-white">Hub Gridlock Failure!</h3>
+                <p id="gameOverReason" class="text-sm text-slate-400 mt-1">Conveyor congestion exceeded safe operations limit.</p>
+
+                <button onclick="resetGame()" class="w-full mt-6 py-3 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-xl shadow-lg transition">
+                    RESTART SHIFT SESSION
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- FOOTER STATUS BAR -->
+    <footer class="bg-slate-900 border-t border-slate-800 px-4 py-2 text-center text-xs text-slate-500">
+        Delivery Hub (Simulation G0290 Core) &bull; Built with Vanilla HTML/CSS/JS &bull; 10 Phase Career System
+    </footer>
+
+    <!-- SCRIPT CORE ENGINE -->
+    <script>
+        /* ================= GAME CONFIG & PHASES DEFINITION ================= */
+        const PHASES = [
+            {
+                phase: 1,
+                title: "Local Neighborhood Delivery",
+                desc: "Sort residential urban packages. Basic destination sorting required.",
+                quota: 8,
+                spawnInterval: 3000,
+                timer: 120,
+                bins: [
+                    { id: 'bin_north', label: 'North District', icon: 'fa-compass', color: 'blue', type: 'region', target: 'North' },
+                    { id: 'bin_south', label: 'South District', icon: 'fa-compass', color: 'emerald', type: 'region', target: 'South' }
+                ],
+                vehicles: [
+                    { id: 'v1', name: 'E-Bike Courier', type: 'Bike', capacity: 3, allowed: ['North', 'South'], loaded: [] },
+                    { id: 'v2', name: 'Metro Van', type: 'Van', capacity: 5, allowed: ['North', 'South'], loaded: [] }
+                ]
+            },
+            {
+                phase: 2,
+                title: "Metro Sorting Dispatch",
+                desc: "Expand sorting into Downtown and Industrial sectors.",
+                quota: 12,
+                spawnInterval: 2600,
+                timer: 110,
+                bins: [
+                    { id: 'bin_downtown', label: 'Downtown Core', icon: 'fa-city', color: 'indigo', type: 'region', target: 'Downtown' },
+                    { id: 'bin_industrial', label: 'Industrial Zone', icon: 'fa-industry', color: 'amber', type: 'region', target: 'Industrial' },
+                    { id: 'bin_suburbs', label: 'Suburbs', icon: 'fa-tree', color: 'emerald', type: 'region', target: 'Suburbs' }
+                ],
+                vehicles: [
+                    { id: 'v1', name: 'Downtown Sprint Van', type: 'Van', capacity: 4, allowed: ['Downtown'], loaded: [] },
+                    { id: 'v2', name: 'Cargo Truck 01', type: 'Truck', capacity: 6, allowed: ['Industrial', 'Suburbs'], loaded: [] }
+                ]
+            },
+            {
+                phase: 3,
+                title: "Express Overnight Rush",
+                desc: "Priority Express packages must be sorted into dedicated fast-track bins!",
+                quota: 15,
+                spawnInterval: 2200,
+                timer: 100,
+                bins: [
+                    { id: 'bin_standard', label: 'Standard Route', icon: 'fa-box', color: 'blue', type: 'service', target: 'Standard' },
+                    { id: 'bin_express', label: 'Overnight Express', icon: 'fa-bolt', color: 'rose', type: 'service', target: 'Express' }
+                ],
+                vehicles: [
+                    { id: 'v1', name: 'Standard Logistics Van', type: 'Van', capacity: 6, allowed: ['Standard'], loaded: [] },
+                    { id: 'v2', name: 'Priority Express Shuttle', type: 'ExpressVan', capacity: 4, allowed: ['Express'], loaded: [] }
+                ]
+            },
+            {
+                phase: 4,
+                title: "Eco-Green Fleet Initiative",
+                desc: "Route eco-friendly zero-emission goods to specialized green transport vehicles.",
+                quota: 16,
+                spawnInterval: 2000,
+                timer: 100,
+                bins: [
+                    { id: 'bin_eco', label: 'Eco Parcel Bin', icon: 'fa-leaf', color: 'emerald', type: 'eco', target: 'Eco' },
+                    { id: 'bin_regular', label: 'Regular Cargo', icon: 'fa-boxes-stacked', color: 'slate', type: 'eco', target: 'Regular' }
+                ],
+                vehicles: [
+                    { id: 'v1', name: 'EV Cargo Trike', type: 'EV', capacity: 4, allowed: ['Eco'], loaded: [] },
+                    { id: 'v2', name: 'Hydrogen Transport', type: 'Hydrogen', capacity: 6, allowed: ['Regular', 'Eco'], loaded: [] }
+                ]
+            },
+            {
+                phase: 5,
+                title: "Heavy Logistics & Freight",
+                desc: "Heavy weight crates introduced. Assign to heavy haulers carefully.",
+                quota: 18,
+                spawnInterval: 1900,
+                timer: 95,
+                bins: [
+                    { id: 'bin_light', label: 'Light Parcel (<5kg)', icon: 'fa-feather', color: 'cyan', type: 'weight', target: 'Light' },
+                    { id: 'bin_heavy', label: 'Heavy Crate (>20kg)', icon: 'fa-weight-hanging', color: 'purple', type: 'weight', target: 'Heavy' }
+                ],
+                vehicles: [
+                    { id: 'v1', name: 'Light City Runner', type: 'Van', capacity: 5, allowed: ['Light'], loaded: [] },
+                    { id: 'v2', name: 'Heavy Freight Rig', type: 'Semi', capacity: 8, allowed: ['Heavy'], loaded: [] }
+                ]
+            },
+            {
+                phase: 6,
+                title: "Automated Conveyor Surge",
+                desc: "Conveyor belt speed increases! Quick sorting reflexes required.",
+                quota: 22,
+                spawnInterval: 1500,
+                timer: 90,
+                bins: [
+                    { id: 'bin_zone_a', label: 'Zone Alpha', icon: 'fa-a', color: 'blue', type: 'zone', target: 'Alpha' },
+                    { id: 'bin_zone_b', label: 'Zone Beta', icon: 'fa-b', color: 'amber', type: 'zone', target: 'Beta' },
+                    { id: 'bin_zone_c', label: 'Zone Gamma', icon: 'fa-c', color: 'emerald', type: 'zone', target: 'Gamma' }
+                ],
+                vehicles: [
+                    { id: 'v1', name: 'Alpha Runner', type: 'Van', capacity: 5, allowed: ['Alpha'], loaded: [] },
+                    { id: 'v2', name: 'Beta Freight', type: 'Truck', capacity: 6, allowed: ['Beta'], loaded: [] },
+                    { id: 'v3', name: 'Gamma Transport', type: 'Truck', capacity: 6, allowed: ['Gamma'], loaded: [] }
+                ]
+            },
+            {
+                phase: 7,
+                title: "Hazardous & Fragile Protocol",
+                desc: "Fragile glassware & hazardous materials require specialized handling.",
+                quota: 20,
+                spawnInterval: 1700,
+                timer: 90,
+                bins: [
+                    { id: 'bin_fragile', label: 'Fragile Handle', icon: 'fa-wine-glass', color: 'rose', type: 'special', target: 'Fragile' },
+                    { id: 'bin_hazmat', label: 'Hazmat Safe Bin', icon: 'fa-biohazard', color: 'amber', type: 'special', target: 'Hazmat' },
+                    { id: 'bin_general', label: 'General Goods', icon: 'fa-box', color: 'blue', type: 'special', target: 'General' }
+                ],
+                vehicles: [
+                    { id: 'v1', name: 'Air-Suspension Van', type: 'SpecialVan', capacity: 4, allowed: ['Fragile'], loaded: [] },
+                    { id: 'v2', name: 'Hazmat Sealed Truck', type: 'HazmatTruck', capacity: 5, allowed: ['Hazmat'], loaded: [] },
+                    { id: 'v3', name: 'Standard Carrier', type: 'Truck', capacity: 7, allowed: ['General'], loaded: [] }
+                ]
+            },
+            {
+                phase: 8,
+                title: "Drone Skyways Expansion",
+                desc: "Ultra-light express parcels route directly to autonomous aerial drone pads.",
+                quota: 24,
+                spawnInterval: 1400,
+                timer: 85,
+                bins: [
+                    { id: 'bin_drone', label: 'Drone Skyway Pad', icon: 'fa-robot', color: 'sky', type: 'mode', target: 'Drone' },
+                    { id: 'bin_ground', label: 'Ground Logistics', icon: 'fa-truck-gear', color: 'slate', type: 'mode', target: 'Ground' }
+                ],
+                vehicles: [
+                    { id: 'v1', name: 'Autonomous Quad-Drone', type: 'Drone', capacity: 3, allowed: ['Drone'], loaded: [] },
+                    { id: 'v2', name: 'Heavy Ground Hauler', type: 'Semi', capacity: 8, allowed: ['Ground'], loaded: [] }
+                ]
+            },
+            {
+                phase: 9,
+                title: "Global Mega-Hub Surge",
+                desc: "High volume international dispatch: Air Cargo, Sea Containers, and Ground Express.",
+                quota: 28,
+                spawnInterval: 1200,
+                timer: 80,
+                bins: [
+                    { id: 'bin_air', label: 'Air Freight', icon: 'fa-plane-departure', color: 'indigo', type: 'global', target: 'Air' },
+                    { id: 'bin_sea', label: 'Sea Cargo Container', icon: 'fa-ship', color: 'teal', type: 'global', target: 'Sea' },
+                    { id: 'bin_overland', label: 'Overland Rail', icon: 'fa-train-subway', color: 'orange', type: 'global', target: 'Rail' }
+                ],
+                vehicles: [
+                    { id: 'v1', name: 'Airport Transport Van', type: 'Van', capacity: 5, allowed: ['Air'], loaded: [] },
+                    { id: 'v2', name: 'Port Cargo Transporter', type: 'Truck', capacity: 7, allowed: ['Sea'], loaded: [] },
+                    { id: 'v3', name: 'Rail Logistics Feeder', type: 'Truck', capacity: 7, allowed: ['Rail'], loaded: [] }
+                ]
+            },
+            {
+                phase: 10,
+                title: "Logistics Mastermind (Ultimate Shift)",
+                desc: "The ultimate challenge! Multimodal sorting at extreme surge speeds.",
+                quota: 35,
+                spawnInterval: 1000,
+                timer: 90,
+                bins: [
+                    { id: 'bin_m_express', label: 'Priority Express', icon: 'fa-bolt', color: 'rose', type: 'master', target: 'Express' },
+                    { id: 'bin_m_hazmat', label: 'Special/Hazmat', icon: 'fa-shield-halved', color: 'amber', type: 'master', target: 'Special' },
+                    { id: 'bin_m_cargo', label: 'Standard Freight', icon: 'fa-boxes-packing', color: 'blue', type: 'master', target: 'Freight' }
+                ],
+                vehicles: [
+                    { id: 'v1', name: 'Sky-Drone Alpha', type: 'Drone', capacity: 4, allowed: ['Express'], loaded: [] },
+                    { id: 'v2', name: 'Haz-Spec Transport', type: 'HazmatTruck', capacity: 5, allowed: ['Special'], loaded: [] },
+                    { id: 'v3', name: 'Mega Freight Semi', type: 'Semi', capacity: 10, allowed: ['Freight'], loaded: [] }
+                ]
+            }
+        ];
+
+        /* ================= GAME STATE VARIABLES ================= */
+        let gameState = {
+            currentPhaseIdx: 0,
+            revenue: 0,
+            correctSorts: 0,
+            totalSorts: 0,
+            processedInPhase: 0,
+            packagesOnBelt: [],
+            selectedPackage: null,
+            timerRemaining: 0,
+            timerInterval: null,
+            spawnInterval: null,
+            audioMuted: false,
+            isPaused: false,
+            dispatcherName: 'Alex_Rover'
+        };
+
+        /* ================= SOUND SYNTHESIZER (TONE.JS) ================= */
+        let synth = null;
+        function initAudio() {
+            if (!synth && window.Tone) {
+                synth = new Tone.Synth().toDestination();
+            }
+        }
+
+        function playSound(type) {
+            if (gameState.audioMuted || !synth) return;
+            try {
+                if (Tone.context.state !== 'running') {
+                    Tone.start();
+                }
+                if (type === 'sort_correct') {
+                    synth.triggerAttackRelease("C5", "8n");
+                } else if (type === 'sort_wrong') {
+                    synth.triggerAttackRelease("F3", "8n");
+                } else if (type === 'dispatch') {
+                    synth.triggerAttackRelease("G5", "4n");
+                } else if (type === 'click') {
+                    synth.triggerAttackRelease("A4", "16n");
+                }
+            } catch(e){}
+        }
+
+        function toggleAudio() {
+            gameState.audioMuted = !gameState.audioMuted;
+            const icon = document.getElementById('soundIcon');
+            if (gameState.audioMuted) {
+                icon.className = "fa-solid fa-volume-xmark text-rose-400";
+            } else {
+                icon.className = "fa-solid fa-volume-high text-slate-300";
+            }
+        }
+
+        /* ================= HANDLERS & FLOW ================= */
+        function handleLogin(event) {
+            event.preventDefault();
+            initAudio();
+            playSound('click');
+
+            const nameInput = document.getElementById('dispatcherName').value.trim();
+            if (nameInput) gameState.dispatcherName = nameInput;
+
+            document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('gameplayScreen').classList.remove('hidden');
+            document.getElementById('gameplayScreen').classList.add('flex');
+            document.getElementById('topStatsBar').classList.remove('hidden');
+            document.getElementById('topStatsBar').classList.add('flex');
+            document.getElementById('pauseBtn').classList.remove('hidden');
+
+            startPhase(0);
+        }
+
+        function startPhase(phaseIdx) {
+            gameState.currentPhaseIdx = phaseIdx;
+            const phaseConfig = PHASES[phaseIdx];
+            gameState.processedInPhase = 0;
+            gameState.packagesOnBelt = [];
+            gameState.selectedPackage = null;
+            gameState.timerRemaining = phaseConfig.timer;
+
+            // Reset vehicle loadings
+            phaseConfig.vehicles.forEach(v => v.loaded = []);
+
+            updateUI();
+            renderSortingBins();
+            renderVehicleBays();
+
+            // Clear old loops
+            clearInterval(gameState.timerInterval);
+            clearInterval(gameState.spawnInterval);
+
+            // Timer Loop
+            gameState.timerInterval = setInterval(() => {
+                if (gameState.isPaused) return;
+                gameState.timerRemaining--;
+                document.getElementById('statTimer').textContent = formatTime(gameState.timerRemaining);
+                if (gameState.timerRemaining <= 0) {
+                    triggerGameOver("Shift Time expired before completing quota!");
+                }
+            }, 1000);
+
+            // Package Spawner Loop
+            gameState.spawnInterval = setInterval(() => {
+                if (gameState.isPaused) return;
+                if (gameState.packagesOnBelt.length < 8) {
+                    spawnPackage();
+                } else {
+                    // Too many items on belt -> Increase stress
+                    checkCongestionFailure();
+                }
+            }, phaseConfig.spawnInterval);
+
+            // Initial Spawns
+            spawnPackage();
+            spawnPackage();
+        }
+
+        function spawnPackage() {
+            const phaseConfig = PHASES[gameState.currentPhaseIdx];
+            const randomBin = phaseConfig.bins[Math.floor(Math.random() * phaseConfig.bins.length)];
+            
+            const pkg = {
+                id: 'pkg_' + Date.now() + '_' + Math.floor(Math.random()*1000),
+                target: randomBin.target,
+                label: randomBin.label,
+                weight: Math.floor(Math.random() * 25) + 1 + ' kg',
+                code: 'HUB-' + Math.floor(1000 + Math.random() * 9000),
+                color: randomBin.color
+            };
+
+            gameState.packagesOnBelt.push(pkg);
+            renderConveyorPackages();
+            updateStressMeter();
+        }
+
+        function renderConveyorPackages() {
+            const container = document.getElementById('conveyorItems');
+            container.innerHTML = '';
+
+            gameState.packagesOnBelt.forEach((pkg) => {
+                const card = document.createElement('div');
+                card.draggable = true;
+                card.dataset.id = pkg.id;
+
+                const isSelected = gameState.selectedPackage && gameState.selectedPackage.id === pkg.id;
+                
+                card.className = `package-card flex-shrink-0 bg-slate-800 border ${isSelected ? 'border-blue-400 glow-blue' : 'border-slate-700'} rounded-xl p-3 w-32 shadow-lg flex flex-col justify-between`;
+
+                card.innerHTML = `
+                    <div class="flex justify-between items-start text-xs mb-1">
+                        <span class="font-mono text-slate-400 text-[10px]">${pkg.code}</span>
+                        <i class="fa-solid fa-box text-blue-400"></i>
+                    </div>
+                    <div class="text-xs font-bold text-slate-100 truncate my-1">${pkg.target}</div>
+                    <div class="text-[10px] text-slate-400 flex justify-between items-center mt-1">
+                        <span>${pkg.weight}</span>
+                        <span class="px-1.5 py-0.5 bg-slate-900 rounded text-slate-300">Tap</span>
+                    </div>
+                `;
+
+                // Events
+                card.onclick = () => selectPackage(pkg);
+                card.ondragstart = (e) => {
+                    e.dataTransfer.setData('text/plain', pkg.id);
+                    selectPackage(pkg);
+                };
+
+                container.appendChild(card);
+            });
+        }
+
+        function selectPackage(pkg) {
+            playSound('click');
+            gameState.selectedPackage = pkg;
+            renderConveyorPackages();
+
+            const details = document.getElementById('scannerPackageDetails');
+            details.innerHTML = `
+                <span class="text-slate-400">Selected:</span> 
+                <strong class="text-blue-400">${pkg.code}</strong> 
+                <span class="mx-1 font-mono text-slate-400">| ${pkg.target} | ${pkg.weight}</span>
+            `;
+        }
+
+        function renderSortingBins() {
+            const phaseConfig = PHASES[gameState.currentPhaseIdx];
+            const container = document.getElementById('sortingBinsGrid');
+            container.innerHTML = '';
+
+            phaseConfig.bins.forEach(bin => {
+                const binEl = document.createElement('div');
+                binEl.className = `bin-target bg-slate-950 border border-slate-800 hover:border-slate-700 rounded-xl p-3 text-center flex flex-col justify-between cursor-pointer group`;
+                
+                binEl.innerHTML = `
+                    <div class="w-10 h-10 rounded-lg bg-slate-800 border border-slate-700 text-blue-400 flex items-center justify-center mx-auto mb-2 group-hover:scale-110 transition">
+                        <i class="fa-solid ${bin.icon} text-lg"></i>
+                    </div>
+                    <div class="text-xs font-bold text-slate-200">${bin.label}</div>
+                    <div class="text-[10px] text-slate-500 uppercase font-semibold mt-1">Route Target: ${bin.target}</div>
+                    <button onclick="routeSelectedToBin('${bin.target}')" class="mt-2 w-full py-1 bg-slate-800 hover:bg-blue-600 text-slate-300 hover:text-white text-[11px] font-semibold rounded transition">
+                        ROUTE HERE
+                    </button>
+                `;
+
+                // Drag and Drop listeners
+                binEl.ondragover = (e) => {
+                    e.preventDefault();
+                    binEl.classList.add('drag-over');
+                };
+                binEl.ondragleave = () => binEl.classList.remove('drag-over');
+                binEl.ondrop = (e) => {
+                    e.preventDefault();
+                    binEl.classList.remove('drag-over');
+                    const pkgId = e.dataTransfer.getData('text/plain');
+                    const pkg = gameState.packagesOnBelt.find(p => p.id === pkgId);
+                    if (pkg) processSorting(pkg, bin.target);
+                };
+
+                container.appendChild(binEl);
+            });
+        }
+
+        function routeSelectedToBin(target) {
+            if (!gameState.selectedPackage) {
+                alert("Please click or select a package on the conveyor belt first!");
+                return;
+            }
+            processSorting(gameState.selectedPackage, target);
+        }
+
+        function processSorting(pkg, targetBin) {
+            gameState.totalSorts++;
+            
+            if (pkg.target === targetBin) {
+                // Correct Sort
+                playSound('sort_correct');
+                gameState.correctSorts++;
+                gameState.revenue += 45;
+                gameState.processedInPhase++;
+
+                // Auto assign to available loading bay vehicle matching target
+                assignToVehicleBay(pkg);
+
+                // Remove package from belt
+                gameState.packagesOnBelt = gameState.packagesOnBelt.filter(p => p.id !== pkg.id);
+                gameState.selectedPackage = null;
+
+                // Reset Scanner Display
+                document.getElementById('scannerPackageDetails').innerHTML = `
+                    <span class="text-slate-500">Selected Package:</span> <strong class="text-slate-200">None</strong>
+                `;
+            } else {
+                // Wrong Sort
+                playSound('sort_wrong');
+                gameState.revenue = Math.max(0, gameState.revenue - 15);
+            }
+
+            updateUI();
+            renderConveyorPackages();
+            checkPhaseProgress();
+        }
+
+        function renderVehicleBays() {
+            const phaseConfig = PHASES[gameState.currentPhaseIdx];
+            const container = document.getElementById('vehicleBaysContainer');
+            container.innerHTML = '';
+
+            phaseConfig.vehicles.forEach(vehicle => {
+                const isFull = vehicle.loaded.length >= vehicle.capacity;
+                const bay = document.createElement('div');
+                bay.className = `bg-slate-950 border border-slate-800 rounded-xl p-3 flex flex-col justify-between`;
+
+                bay.innerHTML = `
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-xs font-bold text-slate-200">${vehicle.name}</span>
+                            <span class="text-[10px] px-1.5 py-0.5 rounded ${isFull ? 'bg-amber-500/20 text-amber-400 border border-amber-500/40' : 'bg-slate-800 text-slate-400'}">${vehicle.type}</span>
+                        </div>
+                        <div class="text-[11px] text-slate-400 mb-2">
+                            Capacity: <strong class="text-slate-200">${vehicle.loaded.length} / ${vehicle.capacity}</strong>
+                        </div>
+                        <!-- Progress Bar -->
+                        <div class="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden mb-3">
+                            <div class="bg-emerald-500 h-full transition-all duration-300" style="width: ${(vehicle.loaded.length / vehicle.capacity) * 100}%"></div>
+                        </div>
+                    </div>
+
+                    <button onclick="dispatchVehicle('${vehicle.id}')" ${vehicle.loaded.length === 0 ? 'disabled' : ''} class="w-full py-1.5 ${vehicle.loaded.length > 0 ? 'bg-emerald-600 hover:bg-emerald-500 text-white' : 'bg-slate-800 text-slate-500 cursor-not-allowed'} font-semibold text-xs rounded transition flex items-center justify-center gap-1">
+                        <i class="fa-solid fa-paper-plane"></i> DISPATCH
+                    </button>
+                `;
+
+                container.appendChild(bay);
+            });
+        }
+
+        function assignToVehicleBay(pkg) {
+            const phaseConfig = PHASES[gameState.currentPhaseIdx];
+            // Find suitable vehicle bay with room
+            const vehicle = phaseConfig.vehicles.find(v => v.loaded.length < v.capacity && (v.allowed.includes(pkg.target) || v.allowed.includes('Regular') || v.allowed.includes('Ground')));
+            if (vehicle) {
+                vehicle.loaded.push(pkg);
+                renderVehicleBays();
+            }
+        }
+
+        function dispatchVehicle(vehicleId) {
+            const phaseConfig = PHASES[gameState.currentPhaseIdx];
+            const vehicle = phaseConfig.vehicles.find(v => v.id === vehicleId);
+            if (vehicle && vehicle.loaded.length > 0) {
+                playSound('dispatch');
+                const bonus = vehicle.loaded.length * 20;
+                gameState.revenue += bonus;
+                vehicle.loaded = []; // Reset vehicle
+                renderVehicleBays();
+                updateUI();
+            }
+        }
+
+        function updateStressMeter() {
+            const count = gameState.packagesOnBelt.length;
+            const percentage = Math.min(100, Math.floor((count / 8) * 100));
+            const stressBar = document.getElementById('stressBar');
+            const stressVal = document.getElementById('stressValue');
+
+            stressVal.textContent = percentage + '%';
+            stressBar.style.width = percentage + '%';
+
+            if (percentage > 75) {
+                stressBar.className = "bg-rose-500 h-full transition-all duration-300";
+                stressVal.className = "text-rose-400 font-bold animate-pulse";
+            } else if (percentage > 40) {
+                stressBar.className = "bg-amber-500 h-full transition-all duration-300";
+                stressVal.className = "text-amber-400 font-bold";
+            } else {
+                stressBar.className = "bg-emerald-500 h-full transition-all duration-300";
+                stressVal.className = "text-emerald-400 font-bold";
+            }
+        }
+
+        function checkCongestionFailure() {
+            updateStressMeter();
+            if (gameState.packagesOnBelt.length >= 8) {
+                triggerGameOver("Hub conveyor track reached 100% maximum capacity overflow!");
+            }
+        }
+
+        function checkPhaseProgress() {
+            const phaseConfig = PHASES[gameState.currentPhaseIdx];
+            if (gameState.processedInPhase >= phaseConfig.quota) {
+                clearInterval(gameState.timerInterval);
+                clearInterval(gameState.spawnInterval);
+
+                const accuracy = gameState.totalSorts > 0 ? Math.round((gameState.correctSorts / gameState.totalSorts) * 100) : 100;
+                const bonus = accuracy >= 90 ? 150 : 50;
+                gameState.revenue += bonus;
+
+                document.getElementById('modalTitle').textContent = `Phase ${phaseConfig.phase} Complete!`;
+                document.getElementById('modalSubtitle').textContent = `Sector shift completed with ${accuracy}% operational accuracy.`;
+                document.getElementById('modalSortedCount').textContent = gameState.processedInPhase;
+                document.getElementById('modalAccuracy').textContent = `+$${bonus} (${accuracy}%)`;
+                document.getElementById('modalRevenue').textContent = `$${gameState.revenue}`;
+
+                const nextBtn = document.getElementById('nextPhaseBtn');
+                if (gameState.currentPhaseIdx >= PHASES.length - 1) {
+                    nextBtn.innerHTML = `FINISH SIMULATION CAREER <i class="fa-solid fa-flag-checkered ml-1"></i>`;
+                } else {
+                    nextBtn.innerHTML = `CONTINUE TO PHASE ${phaseConfig.phase + 1} <i class="fa-solid fa-arrow-right ml-1"></i>`;
+                }
+
+                document.getElementById('phaseCompleteModal').classList.remove('hidden');
+            }
+        }
+
+        function advanceToNextPhase() {
+            document.getElementById('phaseCompleteModal').classList.add('hidden');
+            if (gameState.currentPhaseIdx < PHASES.length - 1) {
+                startPhase(gameState.currentPhaseIdx + 1);
+            } else {
+                alert(`Congratulations Dispatcher ${gameState.dispatcherName}! You have successfully mastered all 10 Delivery Hub Logistics Phases! Total Revenue: $${gameState.revenue}`);
+                resetGame();
+            }
+        }
+
+        function triggerGameOver(reason) {
+            clearInterval(gameState.timerInterval);
+            clearInterval(gameState.spawnInterval);
+            document.getElementById('gameOverReason').textContent = reason;
+            document.getElementById('gameOverModal').classList.remove('hidden');
+        }
+
+        function resetGame() {
+            document.getElementById('gameOverModal').classList.add('hidden');
+            document.getElementById('phaseCompleteModal').classList.add('hidden');
+            document.getElementById('gameplayScreen').classList.add('hidden');
+            document.getElementById('topStatsBar').classList.add('hidden');
+            document.getElementById('pauseBtn').classList.add('hidden');
+            document.getElementById('loginScreen').classList.remove('hidden');
+
+            gameState.revenue = 0;
+            gameState.correctSorts = 0;
+            gameState.totalSorts = 0;
+            gameState.currentPhaseIdx = 0;
+            gameState.isPaused = false;
+        }
+
+        function togglePause() {
+            gameState.isPaused = !gameState.isPaused;
+            const btn = document.getElementById('pauseBtn');
+            const track = document.getElementById('conveyorTrack');
+
+            if (gameState.isPaused) {
+                btn.innerHTML = `<i class="fa-solid fa-play mr-1"></i> RESUME`;
+                track.classList.add('paused');
+            } else {
+                btn.innerHTML = `<i class="fa-solid fa-pause mr-1"></i> PAUSE`;
+                track.classList.remove('paused');
+            }
+        }
+
+        function updateUI() {
+            const phaseConfig = PHASES[gameState.currentPhaseIdx];
+
+            document.getElementById('statPhase').textContent = `${phaseConfig.phase} / ${PHASES.length}`;
+            document.getElementById('statRevenue').textContent = `$${gameState.revenue}`;
+
+            const accuracy = gameState.totalSorts > 0 ? Math.round((gameState.correctSorts / gameState.totalSorts) * 100) : 100;
+            document.getElementById('statAccuracy').textContent = `${accuracy}%`;
+
+            document.getElementById('phaseBadge').textContent = `PHASE ${phaseConfig.phase}`;
+            document.getElementById('phaseTitle').textContent = phaseConfig.title;
+            document.getElementById('phaseDesc').textContent = phaseConfig.desc;
+
+            document.getElementById('packagesProcessed').textContent = gameState.processedInPhase;
+            document.getElementById('quotaTarget').textContent = phaseConfig.quota;
+
+            const speed = (3000 / phaseConfig.spawnInterval).toFixed(1);
+            document.getElementById('conveyorSpeedBadge').textContent = `${speed}x Speed`;
+        }
+
+        function formatTime(seconds) {
+            const mins = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }
+    </script>
+</body>
+</html>
