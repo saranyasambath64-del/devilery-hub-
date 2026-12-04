@@ -3,151 +3,165 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Delivery Hub: Logistics Tycoon</title>
-  <!-- Tailwind CSS CDN -->
+  <title>Delivery Hub: Cartoon Tycoon</title>
+  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Tone.js for Sound Effects -->
+  <!-- Tone.js for Audio -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
   <link rel="stylesheet" href="style.css">
 </head>
-<body class="bg-slate-900 text-slate-100 font-sans min-h-screen flex flex-col select-none overflow-x-hidden">
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex flex-col select-none overflow-x-hidden">
 
-  <!-- LOGIN SCREEN -->
-  <div id="login-modal" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md flex items-center justify-center z-50 transition-opacity duration-300">
-    <div class="bg-slate-800 border border-slate-700 p-8 rounded-2xl shadow-2xl max-w-md w-full mx-4">
-      <div class="text-center mb-6">
-        <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-indigo-600/20 text-indigo-400 mb-3 border border-indigo-500/30">
-          <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m-8-10l-8-4m8 4v10l8 4"/></svg>
-        </div>
-        <h1 class="text-2xl font-bold tracking-tight text-white">Delivery Hub: Logistics</h1>
-        <p class="text-sm text-slate-400 mt-1">Simulation G0290 Core Dispatcher Portal</p>
+  <!-- 1. LOGIN SCREEN -->
+  <div id="login-modal" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md flex items-center justify-center z-50">
+    <div class="bg-slate-900 border-4 border-indigo-500/50 p-8 rounded-3xl shadow-2xl max-w-md w-full mx-4 text-center relative overflow-hidden">
+      <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-indigo-500/20 text-indigo-400 mb-4 border-4 border-indigo-400 animate-bounce">
+        <span class="text-4xl">🚚</span>
       </div>
+      <h1 class="text-3xl font-black tracking-wider text-yellow-400 uppercase">Delivery Hub</h1>
+      <p class="text-xs text-indigo-300 font-bold tracking-widest mt-1 mb-6">Simulation Core G0290</p>
 
-      <form id="login-form" class="space-y-4">
+      <form id="login-form" class="space-y-4 text-left">
         <div>
-          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Dispatcher Name</label>
-          <input type="text" id="dispatcher-name" required value="Logistics Lead" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2.5 text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition">
+          <label class="block text-xs font-black uppercase tracking-wider text-indigo-300 mb-1">Dispatcher Name</label>
+          <input type="text" id="dispatcher-name" required value="Speedy Express" class="w-full bg-slate-950 border-2 border-indigo-500/80 rounded-xl px-4 py-3 text-white font-bold placeholder-slate-500 focus:outline-none focus:border-yellow-400 transition">
         </div>
 
         <div>
-          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Shift Region</label>
-          <select id="hub-region" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition">
-            <option value="Metro-Central">Metro Central Hub</option>
-            <option value="Eco-Zone">Eco Green Zone</option>
-            <option value="Air-Freight">Air Freight Skyways</option>
+          <label class="block text-xs font-black uppercase tracking-wider text-indigo-300 mb-1">Hub Region</label>
+          <select id="hub-region" class="w-full bg-slate-950 border-2 border-indigo-500/80 rounded-xl px-4 py-3 text-white font-bold focus:outline-none focus:border-yellow-400 transition">
+            <option value="Toon-Metro">Metro Central Toons</option>
+            <option value="Eco-Valley">Eco Green Valley</option>
+            <option value="Sky-Express">Express Skyways</option>
           </select>
         </div>
 
-        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-3 px-4 rounded-lg shadow-lg hover:shadow-indigo-500/25 transition duration-200 mt-6 flex items-center justify-center gap-2">
-          <span>Start Shift & Launch</span>
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+        <button type="submit" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-black py-3.5 px-4 rounded-xl shadow-lg border-b-4 border-amber-700 transition active:translate-y-1 mt-6 flex items-center justify-center gap-2 text-lg">
+          <span>🚀 LOGIN TO DISPATCH</span>
         </button>
       </form>
     </div>
   </div>
 
-  <!-- GAME INTERFACE -->
+  <!-- 2. LEVEL SELECTOR HUB SCREEN -->
+  <div id="level-select-screen" class="hidden fixed inset-0 bg-slate-950 z-40 p-6 flex flex-col justify-between overflow-y-auto">
+    <header class="flex justify-between items-center border-b-4 border-slate-800 pb-4">
+      <div>
+        <h2 class="text-2xl font-black text-yellow-400 uppercase tracking-wider">Select Shift Phase Level</h2>
+        <p class="text-xs text-indigo-300 font-semibold" id="hub-welcome-title">Welcome Dispatcher!</p>
+      </div>
+      <button id="logout-btn" class="exit-btn-fx bg-red-600 hover:bg-red-500 text-white font-black px-4 py-2 rounded-xl text-xs border-b-4 border-red-800 transition">
+        🚪 LOGOUT
+      </button>
+    </header>
+
+    <!-- 10 Level Cards Grid -->
+    <main class="grid grid-cols-2 md:grid-cols-5 gap-4 my-6 flex-1 items-center" id="levels-grid">
+      <!-- Dynamic Level Cards JS render -->
+    </main>
+
+    <footer class="text-center text-xs text-slate-500 font-bold border-t-2 border-slate-900 pt-3">
+      Logistics Tycoon G0290 • Select any phase to launch shift
+    </footer>
+  </div>
+
+  <!-- 3. GAMEPLAY INTERFACE -->
   <div id="game-ui" class="hidden flex-col h-screen overflow-hidden">
-    <!-- Top Bar Navigation & Stats -->
-    <header class="bg-slate-800/80 border-b border-slate-700 px-6 py-3 flex items-center justify-between gap-4">
+    <!-- Top Navigation Header -->
+    <header class="bg-slate-900 border-b-4 border-indigo-600 px-6 py-3 flex items-center justify-between gap-4">
       <div class="flex items-center gap-4">
-        <span class="bg-indigo-500/10 text-indigo-400 border border-indigo-500/30 text-xs font-bold px-3 py-1.5 rounded-full uppercase tracking-wider" id="current-phase-badge">Phase 1: Local Neighborhood</span>
-        <h2 class="text-lg font-bold text-slate-100 hidden sm:block" id="dispatcher-display">Dispatcher</h2>
+        <!-- Animated Exit Button back to Level Hub -->
+        <button id="exit-game-btn" class="exit-btn-fx bg-gradient-to-r from-red-600 to-rose-500 hover:from-red-500 hover:to-rose-400 text-white font-black px-4 py-2 rounded-xl text-xs border-b-4 border-red-800 shadow-lg flex items-center gap-1.5 transition">
+          <span class="text-sm">⬅️</span>
+          <span>EXIT TO HUB</span>
+        </button>
+
+        <span class="bg-amber-400 text-slate-950 text-xs font-black px-3 py-1.5 rounded-full uppercase border-2 border-amber-600" id="current-phase-badge">Phase 1</span>
+        <h2 class="text-sm font-bold text-slate-100 hidden md:block" id="dispatcher-display">Dispatcher</h2>
       </div>
 
-      <!-- Dashboard Metrics -->
+      <!-- Live Dashboard Stats -->
       <div class="flex items-center gap-6 text-sm">
         <div class="flex flex-col items-center">
-          <span class="text-xs text-slate-400 uppercase tracking-wider">Shift Revenue</span>
-          <span class="font-mono font-bold text-emerald-400 text-base" id="stat-revenue">₹0</span>
+          <span class="text-[10px] text-indigo-300 font-bold uppercase">Coins 🪙</span>
+          <span class="font-black text-amber-400 text-base" id="stat-revenue">₹0</span>
         </div>
         <div class="flex flex-col items-center">
-          <span class="text-xs text-slate-400 uppercase tracking-wider">Sorted</span>
-          <span class="font-mono font-bold text-amber-400 text-base" id="stat-sorted">0 / 10</span>
+          <span class="text-[10px] text-indigo-300 font-bold uppercase">Sorted 📦</span>
+          <span class="font-black text-cyan-400 text-base" id="stat-sorted">0 / 10</span>
         </div>
         <div class="flex flex-col items-center">
-          <span class="text-xs text-slate-400 uppercase tracking-wider">On-Time Rate</span>
-          <span class="font-mono font-bold text-cyan-400 text-base" id="stat-accuracy">100%</span>
+          <span class="text-[10px] text-indigo-300 font-bold uppercase">Accuracy 🎯</span>
+          <span class="font-black text-emerald-400 text-base" id="stat-accuracy">100%</span>
         </div>
         <div class="flex flex-col items-center">
-          <span class="text-xs text-slate-400 uppercase tracking-wider">Stress Level</span>
-          <div class="w-24 bg-slate-700 h-3 rounded-full overflow-hidden mt-1 border border-slate-600">
-            <div id="stress-bar" class="bg-emerald-500 h-full w-0 transition-all duration-300"></div>
+          <span class="text-[10px] text-indigo-300 font-bold uppercase">Stress 💥</span>
+          <div class="w-20 bg-slate-950 h-3 rounded-full overflow-hidden mt-1 border-2 border-slate-700">
+            <div id="stress-bar" class="bg-emerald-400 h-full w-0 transition-all duration-300"></div>
           </div>
         </div>
       </div>
 
-      <!-- Level Actions -->
+      <!-- Action Toggles -->
       <div class="flex items-center gap-2">
-        <button id="pause-btn" class="bg-slate-700 hover:bg-slate-600 text-slate-200 px-3 py-1.5 rounded-md text-xs font-semibold transition">Pause</button>
-        <button id="sound-btn" class="bg-slate-700 hover:bg-slate-600 text-slate-200 px-3 py-1.5 rounded-md text-xs font-semibold transition">🔊 Audio</button>
+        <button id="music-btn" class="bg-purple-600 hover:bg-purple-500 text-white font-bold px-3 py-1.5 rounded-xl text-xs border-b-2 border-purple-800 transition">🎵 Audio</button>
+        <button id="pause-btn" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-3 py-1.5 rounded-xl text-xs border-b-2 border-slate-950 transition">Pause</button>
       </div>
     </header>
 
-    <!-- Main Operational Workspace -->
+    <!-- Gameplay Area -->
     <main class="flex-1 grid grid-cols-12 gap-4 p-4 overflow-hidden bg-slate-950">
       
-      <!-- Left Panel: Sorting Bins & Conveyor Track (8 Cols) -->
+      <!-- Conveyor Track & Bins -->
       <section class="col-span-8 flex flex-col gap-4 h-full relative">
-        
-        <!-- Conveyor Belt Area -->
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex-1 relative flex flex-col justify-between overflow-hidden shadow-inner">
-          <div class="flex justify-between items-center text-xs text-slate-400 border-b border-slate-800 pb-2">
-            <span class="font-mono">INCOMING CONVEYOR LINE #A1</span>
-            <span id="belt-speed-indicator" class="text-indigo-400">Speed: Normal (1.0x)</span>
+        <div class="bg-slate-900 border-4 border-slate-800 rounded-2xl p-4 flex-1 relative flex flex-col justify-between overflow-hidden shadow-2xl">
+          <div class="flex justify-between items-center text-xs font-black text-indigo-300 border-b-2 border-slate-800 pb-2">
+            <span>AUTOMATED CONVEYOR BELT ⚡</span>
+            <span id="belt-speed-indicator" class="text-amber-400">Speed: 1.0x</span>
           </div>
 
-          <!-- Active Conveyor Drag & Drop Track -->
-          <div id="conveyor-track" class="relative w-full h-36 bg-slate-800/50 rounded-lg border border-slate-700/50 my-auto flex items-center overflow-hidden">
-            <!-- Animated Belt Texture -->
-            <div class="conveyor-texture absolute inset-0 opacity-20 pointer-events-none"></div>
-            <!-- Dynamic packages render inside this track via JS -->
+          <!-- Conveyor Belt -->
+          <div id="conveyor-track" class="relative w-full h-40 bg-slate-800/90 rounded-2xl border-4 border-slate-700 my-auto flex items-center overflow-hidden">
+            <div class="conveyor-texture absolute inset-0 opacity-30 pointer-events-none"></div>
           </div>
 
-          <div class="text-xs text-slate-500 text-center">Drag packages down to matching Bins, or click packages to auto-sort</div>
+          <div class="text-xs font-black text-slate-400 text-center">👇 Drag packages to Bins or Click to Quick-Sort</div>
         </div>
 
-        <!-- Sorting Bins Row -->
-        <div class="grid grid-cols-4 gap-3 h-44" id="sorting-bins-container">
-          <!-- Bins dynamically generated by level rules in JS -->
-        </div>
-
+        <!-- Bins Container -->
+        <div class="grid grid-cols-4 gap-3 h-44" id="sorting-bins-container"></div>
       </section>
 
-      <!-- Right Panel: Dispatch Bays & Vehicle Fleet (4 Cols) -->
-      <section class="col-span-4 bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col gap-3 overflow-y-auto">
-        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 border-b border-slate-800 pb-2 flex justify-between items-center">
-          <span>Active Fleet Dispatch Bays</span>
+      <!-- Fleet Dispatch Bays -->
+      <section class="col-span-4 bg-slate-900 border-4 border-slate-800 rounded-2xl p-4 flex flex-col gap-3 overflow-y-auto">
+        <h3 class="text-xs font-black uppercase tracking-wider text-indigo-300 border-b-2 border-slate-800 pb-2 flex justify-between items-center">
+          <span>Active Dispatch Bays</span>
           <span class="text-emerald-400 text-xs font-mono" id="fleet-status">Ready</span>
         </h3>
-
-        <!-- Vehicles List Container -->
-        <div id="dispatch-bays" class="flex flex-col gap-3 flex-1 overflow-y-auto pr-1">
-          <!-- Dynamic Vehicle Cards rendered by JS -->
-        </div>
+        <div id="dispatch-bays" class="flex flex-col gap-3 flex-1 overflow-y-auto pr-1"></div>
       </section>
 
     </main>
 
-    <!-- Footer Status / Level Phase Switcher -->
-    <footer class="bg-slate-900 border-t border-slate-800 px-6 py-2 flex justify-between items-center text-xs text-slate-400">
-      <div>Hub Status: <span class="text-emerald-400 font-semibold">Operational (G0290 Core Active)</span></div>
-      <div id="phase-progress-bar" class="flex gap-1">
-        <!-- 10 Phase Status Dots generated by JS -->
-      </div>
+    <!-- Footer -->
+    <footer class="bg-slate-900 border-t-4 border-slate-800 px-6 py-2 flex justify-between items-center text-xs font-bold text-slate-400">
+      <div>Hub Engine: <span class="text-emerald-400">Simulation Active 🚀</span></div>
+      <div id="phase-progress-bar" class="flex gap-1.5"></div>
     </footer>
-
   </div>
 
-  <!-- PHASE OVERLAY MODAL -->
-  <div id="phase-complete-modal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center z-50">
-    <div class="bg-slate-800 border border-slate-700 p-6 rounded-xl max-w-sm w-full text-center shadow-2xl space-y-4">
-      <div class="w-12 h-12 bg-emerald-500/20 text-emerald-400 rounded-full flex items-center justify-center mx-auto">
-        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+  <!-- PHASE COMPLETE MODAL -->
+  <div id="phase-complete-modal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center z-50">
+    <div class="bg-slate-900 border-4 border-emerald-500 p-6 rounded-3xl max-w-sm w-full text-center shadow-2xl space-y-4">
+      <div class="w-16 h-16 bg-emerald-500/20 text-emerald-400 rounded-full flex items-center justify-center mx-auto text-3xl animate-bounce border-2 border-emerald-400">
+        🌟
       </div>
-      <h3 class="text-xl font-bold text-white" id="modal-title">Phase Completed!</h3>
-      <p class="text-sm text-slate-300" id="modal-desc">Excellent sorting! Hub metrics achieved.</p>
-      <button id="next-phase-btn" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-2.5 rounded-lg transition">Advance to Next Phase</button>
+      <h3 class="text-2xl font-black text-yellow-400" id="modal-title">Phase Complete!</h3>
+      <p class="text-sm font-semibold text-slate-200" id="modal-desc">Great sorting!</p>
+      <div class="flex gap-2 pt-2">
+        <button id="modal-hub-btn" class="flex-1 bg-slate-700 hover:bg-slate-600 text-white font-black py-2.5 rounded-xl border-b-4 border-slate-900 transition">Level Hub</button>
+        <button id="next-phase-btn" class="flex-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black py-2.5 rounded-xl border-b-4 border-emerald-700 transition">Next Phase ➔</button>
+      </div>
     </div>
   </div>
 
