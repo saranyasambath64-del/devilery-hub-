@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Midnight Dash: Delivery Rider</title>
+  <title>Midnight Dash: Food Delivery Pro</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
   <link rel="stylesheet" href="style.css" />
@@ -92,6 +92,10 @@
           <div id="hud-deliveries" class="text-base font-black text-emerald-400">0 / 1</div>
         </div>
         <div class="text-center">
+          <div class="text-[10px] uppercase text-zinc-400">Streak</div>
+          <div id="hud-streak" class="text-sm font-black text-fuchsia-400">x1</div>
+        </div>
+        <div class="text-center">
           <div class="text-[10px] uppercase text-zinc-400">Coins</div>
           <div id="hud-coins" class="text-base font-black text-amber-400">₹0</div>
         </div>
@@ -118,66 +122,97 @@
           class="hidden absolute top-3 left-1/2 -translate-x-1/2 bg-emerald-500 text-zinc-950 font-black text-xs px-4 py-1.5 rounded-full shadow-lg">
           FOOD PICKED! TIMER STARTED!
         </div>
+
+        <!-- Dedicated Deliver Food Action Button (Active at Receiver) -->
+        <button id="deliver-action-btn" type="button" disabled
+          class="hidden absolute bottom-4 right-4 bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-black text-xs px-5 py-3 rounded-2xl shadow-xl border-2 border-emerald-200 animate-bounce">
+          🍔 DELIVER FOOD TO RECEIVER (E)
+        </button>
       </section>
 
-      <!-- Side Bike Cockpit & Realistic City Map -->
+      <!-- Side Bike Cockpit, Extra Fittings & Realistic City Map -->
       <aside class="lg:col-span-5 bg-zinc-900 border border-zinc-800 rounded-2xl p-3.5 flex flex-col justify-between gap-3 overflow-y-auto">
-        <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3 space-y-3">
+        <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3 space-y-2.5">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-black uppercase tracking-wider text-amber-400">🎛️ Bike Cockpit Controls</span>
+            <span class="text-xs font-black uppercase tracking-wider text-amber-400">🎛️ Bike Cockpit &amp; Fittings</span>
             <span class="text-[10px] text-zinc-400">Cockpit or WASD/Arrows</span>
           </div>
 
-          <div class="space-y-1.5">
+          <!-- Handlebar Steer -->
+          <div class="space-y-1">
             <div class="flex items-center justify-between text-[11px] text-zinc-300">
               <span>Handlebar Steer</span>
               <span id="steer-readout" class="font-mono text-amber-400">CENTER</span>
             </div>
 
             <div id="handlebar-pad"
-              class="handlebar-track relative h-12 bg-zinc-900 border border-zinc-700 rounded-xl flex items-center justify-between px-2">
+              class="handlebar-track relative h-11 bg-zinc-900 border border-zinc-700 rounded-xl flex items-center justify-between px-2">
               <button id="steer-left-btn" type="button"
-                class="z-10 bg-zinc-800 active:bg-amber-500 active:text-zinc-950 text-zinc-200 font-black text-xs px-3 py-1.5 rounded-lg border border-zinc-600">
+                class="z-10 bg-zinc-800 active:bg-amber-500 active:text-zinc-950 text-zinc-200 font-black text-xs px-3 py-1 rounded-lg border border-zinc-600">
                 ◀ LEFT
               </button>
 
               <div id="handlebar-grip"
-                class="handlebar-grip w-16 h-8 bg-amber-500 text-zinc-950 rounded-lg font-black text-[11px] flex items-center justify-center shadow">
+                class="handlebar-grip w-16 h-7 bg-amber-500 text-zinc-950 rounded-lg font-black text-[11px] flex items-center justify-center shadow">
                 BAR
               </div>
 
               <button id="steer-right-btn" type="button"
-                class="z-10 bg-zinc-800 active:bg-amber-500 active:text-zinc-950 text-zinc-200 font-black text-xs px-3 py-1.5 rounded-lg border border-zinc-600">
+                class="z-10 bg-zinc-800 active:bg-amber-500 active:text-zinc-950 text-zinc-200 font-black text-xs px-3 py-1 rounded-lg border border-zinc-600">
                 RIGHT ▶
               </button>
             </div>
           </div>
 
-          <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <!-- Throttle & Brake -->
+          <div class="grid grid-cols-2 gap-2">
             <button id="brake-btn" type="button"
-              class="pedal-btn bg-rose-950/70 hover:bg-rose-900/80 border-2 border-rose-500/60 rounded-xl py-3 flex flex-col items-center justify-center transition">
-              <span class="text-sm font-black text-rose-300">🛑 BRAKE</span>
+              class="pedal-btn bg-rose-950/70 hover:bg-rose-900/80 border-2 border-rose-500/60 rounded-xl py-2.5 flex flex-col items-center justify-center transition">
+              <span class="text-xs font-black text-rose-300">🛑 BRAKE</span>
               <span class="text-[10px] text-rose-200/75">Slow / Stop (S / ↓)</span>
             </button>
 
             <button id="throttle-btn" type="button"
-              class="pedal-btn bg-emerald-950/70 hover:bg-emerald-900/80 border-2 border-emerald-400/70 rounded-xl py-3 flex flex-col items-center justify-center transition">
-              <span class="text-sm font-black text-emerald-300">⚡ THROTTLE</span>
+              class="pedal-btn bg-emerald-950/70 hover:bg-emerald-900/80 border-2 border-emerald-400/70 rounded-xl py-2.5 flex flex-col items-center justify-center transition">
+              <span class="text-xs font-black text-emerald-300">⚡ THROTTLE</span>
               <span class="text-[10px] text-emerald-200/75">Accelerate (W / ↑)</span>
             </button>
           </div>
+
+          <!-- Extra Fittings: Nitro Boost + Horn + Fuel/Nitro Bar -->
+          <div class="space-y-1.5 pt-1 border-t border-zinc-800/80">
+            <div class="flex items-center justify-between text-[10px] text-zinc-400">
+              <span>NITRO CHARGE</span>
+              <span id="nitro-pct" class="font-mono text-cyan-400">100%</span>
+            </div>
+            <div class="w-full h-2 bg-zinc-900 rounded-full overflow-hidden border border-zinc-800">
+              <div id="nitro-bar" class="h-full bg-cyan-400 w-full transition-all duration-75"></div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <button id="nitro-btn" type="button"
+                class="pedal-btn bg-cyan-950/70 hover:bg-cyan-900/80 border border-cyan-400/60 rounded-xl py-2 text-xs font-black text-cyan-300">
+                🚀 NITRO (Shift)
+              </button>
+              <button id="horn-btn" type="button"
+                class="pedal-btn bg-amber-950/70 hover:bg-amber-900/80 border border-amber-400/60 rounded-xl py-2 text-xs font-black text-amber-300">
+                📣 HORN (H)
+              </button>
+            </div>
+          </div>
         </div>
 
+        <!-- Side Realistic City Sector Map -->
         <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3 space-y-2">
           <div class="flex items-center justify-between">
             <h3 class="text-xs font-black uppercase tracking-wider text-amber-400">🗺️ City Sector Map</h3>
             <span id="hud-sector-code" class="text-xs font-mono text-zinc-400">SEC-01</span>
           </div>
 
-          <canvas id="minimap-canvas" width="340" height="175"
+          <canvas id="minimap-canvas" width="340" height="160"
             class="w-full bg-zinc-900 border border-zinc-800 rounded-lg"></canvas>
 
-          <div class="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-zinc-300 pt-1">
+          <div class="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-zinc-300 pt-0.5">
             <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>Rider Bike</span>
             <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>Food Shop</span>
             <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>Receiver</span>
