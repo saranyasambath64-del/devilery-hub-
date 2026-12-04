@@ -1,6 +1,10 @@
 /**
- * Midnight Dash - Delivery Rider Game
- * Login -> Endless Levels -> Food Shop Pickup Starts Timer -> Bike Cockpit Controls + Animations + Thriller BGM + City Map
+ * Midnight Dash: Food Delivery Pro
+ * - Login (Username + Password)
+ * - Endless scaling levels
+ * - Food Shop pickup starts countdown timer
+ * - Explicit Food Delivery action at Receiver (`DELIVER FOOD` button or `E` key) + Receiver receive animation
+ * - Extra fittings: Nitro Boost (`Shift`), Horn (`H`), Streak bonus, Drop zone ring, Side Cockpit & City Map
  */
 
 const DISTRICTS = [
@@ -20,9 +24,9 @@ function getLevelConfig(levelNum) {
     district: DISTRICTS[idx % DISTRICTS.length],
     sectorCode: `SEC-${String(levelNum).padStart(2, "0")}`,
     ordersNeeded: 1 + Math.floor((levelNum - 1) / 2),
-    timePerOrder: Math.max(12, 24 - Math.floor((levelNum - 1) * 0.85)),
-    trafficSpeed: 150 + idx * 22,
-    spawnIntervalMs: Math.max(560, 1500 - idx * 80),
+    timePerOrder: Math.max(13, 25 - Math.floor((levelNum - 1) * 0.8)),
+    trafficSpeed: 145 + idx * 20,
+    spawnIntervalMs: Math.max(580, 1520 - idx * 80),
     reward: 150 + idx * 50,
     shopSide: levelNum % 2 === 1 ? "left" : "right",
     receiverSide: levelNum % 2 === 1 ? "right" : "left"
@@ -34,22 +38,29 @@ const state = {
   unlockedLevel: 1,
   currentLevel: 1,
   coins: 0,
+  streak: 1,
   ordersDone: 0,
   hasFood: false,
   timerStarted: false,
+  canDeliverNow: false,
   timeLeft: 0,
+  nitro: 100,
+  hornWave: 0,
   bgmOn: true,
   running: false,
   animTime: 0,
   toastTimer: 0,
+  handOffAnim: 0,
   keys: {},
   uiControls: {
     steer: 0,
     throttle: false,
-    brake: false
+    brake: false,
+    nitro: false
   },
   traffic: [],
   particles: [],
+  floatingTexts: [],
   lastSpawnMs: 0,
   lastFrameMs: 0,
   hudSyncAccum: 0,
@@ -61,7 +72,7 @@ const state = {
     vx: 0,
     vy: 0,
     speed: 90,
-    maxSpeed: 290,
+    baseMaxSpeed: 285,
     steerAngle: 0
   },
   foodShop: {
@@ -73,9 +84,10 @@ const state = {
   receiver: {
     x: 565,
     y: 95,
-    w: 32,
-    h: 44,
-    happyTimer: 0
+    w: 34,
+    h: 46,
+    happyTimer: 0,
+    holdingFoodBox: false
   }
 };
 
@@ -113,9 +125,11 @@ const hudPhaseStatus = document.getElementById("hud-phase-status");
 const hudSpeed = document.getElementById("hud-speed");
 const hudTimer = document.getElementById("hud-timer");
 const hudDeliveries = document.getElementById("hud-deliveries");
+const hudStreak = document.getElementById("hud-streak");
 const hudCoins = document.getElementById("hud-coins");
 const hudSectorCode = document.getElementById("hud-sector-code");
 const bannerToast = document.getElementById("banner-toast");
+const deliverActionBtn = document.getElementById("deliver-action-btn");
 
 const handlebarPad = document.getElementById("handlebar-pad");
 const handlebarGrip = document.getElementById("handlebar-grip");
@@ -124,6 +138,10 @@ const steerLeftBtn = document.getElementById("steer-left-btn");
 const steerRightBtn = document.getElementById("steer-right-btn");
 const throttleBtn = document.getElementById("throttle-btn");
 const brakeBtn = document.getElementById("brake-btn");
+const nitroBtn = document.getElementById("nitro-btn");
+const hornBtn = document.getElementById("horn-btn");
+const nitroBar = document.getElementById("nitro-bar");
+const nitroPct = document.getElementById("nitro-pct");
 
 const gameCanvas = document.getElementById("game-canvas");
 const ctx = gameCanvas ? gameCanvas.getContext("2d") : null;
@@ -214,9 +232,10 @@ function playSfx(type) {
   if (!state.bgmOn || !sfxSynth) return;
   try {
     if (type === "pickup") sfxSynth.triggerAttackRelease("A4", "16n");
-    if (type === "deliver") sfxSynth.triggerAttackRelease("D5", "8n");
+    if (type === "deliver") sfxSynth.triggerAttackRelease("E5", "8n");
+    if (type === "horn") sfxSynth.triggerAttackRelease("G3", "16n");
     if (type === "crash") sfxSynth.triggerAttackRelease("G1", "8n");
-    if (type === "win") sfxSynth.triggerAttackRelease("F5", "8n");
+    if (type === "win") sfxSynth.triggerAttackRelease("A5", "8n");
   } catch (e) {}
 }
 
@@ -323,11 +342,18 @@ function startLevel(levelNum) {
   state.ordersDone = 0;
   state.hasFood = false;
   state.timerStarted = false;
+  state.canDeliverNow = false;
   state.timeLeft = cfg.timePerOrder;
+  state.nitro = 100;
+  state.hornWave = 0;
+  state.handOffAnim = 0;
   state.traffic = [];
   state.particles = [];
+  state.floatingTexts = [];
   state.toastTimer = 0;
   bannerToast.classList.add("hidden");
+  deliverActionBtn.classList.add("hidden");
+  deliverActionBtn.disabled = true;
 
   const tNow = performance.now();
   state.lastSpawnMs = tNow;
@@ -367,6 +393,7 @@ function setupLocations(cfg) {
   }
   state.receiver.y = 95 + ((state.ordersDone * 85) % 165);
   state.receiver.happyTimer = 0;
+  state.receiver.holdingFoodBox = false;
 }
 
 function resetRider() {
@@ -384,22 +411,97 @@ function showToast(msg) {
   state.toastTimer = 1.6;
 }
 
+function addFloatingText(x, y, text, color = "#34d399") {
+  state.floatingTexts.push({
+    x,
+    y,
+    text,
+    color,
+    life: 1.0,
+    maxLife: 1.0
+  });
+}
+
 function updateHud(cfg) {
   hudLevelTitle.textContent = `${cfg.title} • ${cfg.district}`;
   hudSectorCode.textContent = cfg.sectorCode;
   hudDeliveries.textContent = `${state.ordersDone} / ${cfg.ordersNeeded}`;
+  hudStreak.textContent = `x${state.streak}`;
   hudCoins.textContent = `₹${state.coins}`;
 
   if (!state.hasFood) {
     hudPhaseStatus.textContent = "1. Ride to Food Shop to pick up food (Timer starts on pickup)";
     hudPhaseStatus.className = "text-xs text-cyan-400 font-semibold";
     hudTimer.textContent = "WAIT";
+  } else if (!state.canDeliverNow) {
+    hudPhaseStatus.textContent = "2. Reach Receiver & press DELIVER FOOD (E) to hand over!";
+    hudPhaseStatus.className = "text-xs text-amber-400 font-semibold";
+    hudTimer.textContent = `${Math.max(0, state.timeLeft).toFixed(1)}s`;
   } else {
-    hudPhaseStatus.textContent = "2. Deliver food to Receiver before time runs out!";
+    hudPhaseStatus.textContent = "3. Receiver reached! Press DELIVER FOOD (E) now!";
     hudPhaseStatus.className = "text-xs text-emerald-400 font-semibold";
     hudTimer.textContent = `${Math.max(0, state.timeLeft).toFixed(1)}s`;
   }
 }
+
+function triggerHorn() {
+  if (!state.running) return;
+  state.hornWave = 1.0;
+  playSfx("horn");
+  addFloatingText(state.rider.x + 18, state.rider.y - 24, "📣 BEEP-BEEP!", "#fbbf24");
+  state.traffic.forEach((tb) => {
+    tb.speed = Math.max(85, tb.speed * 0.85);
+  });
+}
+
+function completeFoodDelivery() {
+  if (!state.running || !state.hasFood || !state.canDeliverNow) return;
+
+  const cfg = getLevelConfig(state.currentLevel);
+  const earned = cfg.reward * state.streak;
+  state.coins += earned;
+  state.streak = Math.min(5, state.streak + 1);
+  state.ordersDone++;
+  state.hasFood = false;
+  state.timerStarted = false;
+  state.canDeliverNow = false;
+  state.handOffAnim = 0.85;
+  state.receiver.happyTimer = 1.4;
+  state.receiver.holdingFoodBox = true;
+
+  deliverActionBtn.classList.add("hidden");
+  deliverActionBtn.disabled = true;
+
+  playSfx("deliver");
+  addFloatingText(
+    state.receiver.x + state.receiver.w / 2,
+    state.receiver.y - 22,
+    `RECEIVED! +₹${earned}`,
+    "#34d399"
+  );
+
+  if (state.ordersDone >= cfg.ordersNeeded) {
+    playSfx("win");
+    if (state.currentLevel >= state.unlockedLevel) {
+      state.unlockedLevel = state.currentLevel + 1;
+    }
+    setTimeout(() => {
+      if (!state.running) return;
+      openResult(
+        true,
+        `${cfg.title} Complete!`,
+        `${cfg.district} deliveries received! Total earned this order: ₹${earned}. Next level unlocked!`
+      );
+    }, 450);
+  } else {
+    showToast(`✅ FOOD RECEIVED BY CUSTOMER! (+₹${earned})`);
+    setupLocations(cfg);
+    updateHud(cfg);
+  }
+}
+
+deliverActionBtn.addEventListener("click", completeFoodDelivery);
+if (hornBtn) hornBtn.addEventListener("click", triggerHorn);
 
 backLevelsBtn.addEventListener("click", showLevels);
 restartLevelBtn.addEventListener("click", () => startLevel(state.currentLevel));
@@ -415,7 +517,10 @@ resultPrimaryBtn.addEventListener("click", () => {
 
 // Keyboard Controls
 window.addEventListener("keydown", (e) => {
-  state.keys[e.key.toLowerCase()] = true;
+  const k = e.key.toLowerCase();
+  state.keys[k] = true;
+  if (k === "e") completeFoodDelivery();
+  if (k === "h") triggerHorn();
 });
 window.addEventListener("keyup", (e) => {
   state.keys[e.key.toLowerCase()] = false;
@@ -492,6 +597,7 @@ bindHoldButton(steerLeftBtn, () => setSteerValue(-1), () => setSteerValue(0));
 bindHoldButton(steerRightBtn, () => setSteerValue(1), () => setSteerValue(0));
 bindHoldButton(throttleBtn, () => { state.uiControls.throttle = true; }, () => { state.uiControls.throttle = false; });
 bindHoldButton(brakeBtn, () => { state.uiControls.brake = true; }, () => { state.uiControls.brake = false; });
+bindHoldButton(nitroBtn, () => { state.uiControls.nitro = true; }, () => { state.uiControls.nitro = false; });
 
 function spawnTrafficBike(cfg) {
   const lanes = [245, 315, 385, 455];
@@ -505,15 +611,16 @@ function spawnTrafficBike(cfg) {
   });
 }
 
-function spawnExhaustPuff(x, y) {
+function spawnExhaustPuff(x, y, isNitro = false) {
   state.particles.push({
     x,
     y,
-    vx: (Math.random() - 0.5) * 20,
-    vy: 35 + Math.random() * 25,
+    vx: (Math.random() - 0.5) * 24,
+    vy: 40 + Math.random() * 25,
     life: 0.35,
     maxLife: 0.35,
-    r: 3 + Math.random() * 2.5
+    r: isNitro ? 4.5 : 3 + Math.random() * 2,
+    nitro: isNitro
   });
 }
 
@@ -528,6 +635,7 @@ function overlaps(a, b) {
 
 function openResult(won, title, msg) {
   state.running = false;
+  deliverActionBtn.classList.add("hidden");
   resultModal.classList.remove("hidden");
   resultIcon.textContent = won ? "🏆" : "💥";
   resultTitle.textContent = title;
@@ -557,14 +665,22 @@ function gameLoop(now) {
     if (state.receiver.happyTimer > 0) {
       state.receiver.happyTimer = Math.max(0, state.receiver.happyTimer - dt);
     }
+    if (state.handOffAnim > 0) {
+      state.handOffAnim = Math.max(0, state.handOffAnim - dt);
+    }
+    if (state.hornWave > 0) {
+      state.hornWave = Math.max(0, state.hornWave - dt * 1.8);
+    }
 
     const cfg = getLevelConfig(state.currentLevel);
 
+    // Countdown timer runs only after picking up food from Food Shop
     if (state.hasFood && state.timerStarted) {
       state.timeLeft -= dt;
       if (state.timeLeft <= 0) {
+        state.streak = 1;
         playSfx("crash");
-        openResult(false, "Time's Up!", "Food shop-la vangina order time-kulla deliver panna mudiyala.");
+        openResult(false, "Time's Up!", "Time mudiyurathukku munnadi food deliver panna mudiyala.");
         return;
       }
     }
@@ -576,13 +692,24 @@ function gameLoop(now) {
 
     const throttleOn = state.uiControls.throttle || state.keys["arrowup"] || state.keys["w"];
     const brakeOn = state.uiControls.brake || state.keys["arrowdown"] || state.keys["s"] || state.keys[" "];
+    const wantNitro = (state.uiControls.nitro || state.keys["shift"]) && state.nitro > 2 && throttleOn;
+
+    if (wantNitro) {
+      state.nitro = Math.max(0, state.nitro - 42 * dt);
+    } else {
+      state.nitro = Math.min(100, state.nitro + 14 * dt);
+    }
+
+    const currentMaxSpeed = wantNitro ? state.rider.baseMaxSpeed * 1.4 : state.rider.baseMaxSpeed;
 
     if (brakeOn) {
-      state.rider.speed = Math.max(0, state.rider.speed - 460 * dt);
+      state.rider.speed = Math.max(0, state.rider.speed - 480 * dt);
+    } else if (wantNitro) {
+      state.rider.speed = Math.min(currentMaxSpeed, state.rider.speed + 620 * dt);
     } else if (throttleOn) {
-      state.rider.speed = Math.min(state.rider.maxSpeed, state.rider.speed + 360 * dt);
+      state.rider.speed = Math.min(currentMaxSpeed, state.rider.speed + 360 * dt);
     } else {
-      const cruise = 135;
+      const cruise = 130;
       if (state.rider.speed > cruise) state.rider.speed = Math.max(cruise, state.rider.speed - 160 * dt);
       else state.rider.speed = Math.min(cruise, state.rider.speed + 120 * dt);
     }
@@ -602,8 +729,8 @@ function gameLoop(now) {
     state.rider.x = Math.max(40, Math.min(gameCanvas.width - 40 - state.rider.w, state.rider.x));
     state.rider.y = Math.max(18, Math.min(gameCanvas.height - 18 - state.rider.h, state.rider.y));
 
-    if (throttleOn && Math.random() < 0.55) {
-      spawnExhaustPuff(state.rider.x + state.rider.w / 2, state.rider.y + state.rider.h - 4);
+    if ((throttleOn || wantNitro) && Math.random() < (wantNitro ? 0.9 : 0.5)) {
+      spawnExhaustPuff(state.rider.x + state.rider.w / 2, state.rider.y + state.rider.h - 4, wantNitro);
     }
 
     for (let i = state.particles.length - 1; i >= 0; i--) {
@@ -612,6 +739,13 @@ function gameLoop(now) {
       p.y += p.vy * dt;
       p.life -= dt;
       if (p.life <= 0) state.particles.splice(i, 1);
+    }
+
+    for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+      const ft = state.floatingTexts[i];
+      ft.y -= 28 * dt;
+      ft.life -= dt;
+      if (ft.life <= 0) state.floatingTexts.splice(i, 1);
     }
 
     if (now - state.lastSpawnMs >= cfg.spawnIntervalMs) {
@@ -624,6 +758,7 @@ function gameLoop(now) {
       tb.y += tb.speed * dt;
 
       if (overlaps(state.rider, tb)) {
+        state.streak = 1;
         playSfx("crash");
         openResult(false, "Crash!", "Opposite bike-la modhitinga! Brake & handlebar use panni turn pannunga.");
         return;
@@ -634,6 +769,7 @@ function gameLoop(now) {
       }
     }
 
+    // Step 1: Pick up food at Food Shop -> Starts timer
     if (!state.hasFood) {
       const shopZone = {
         x: state.foodShop.x - 12,
@@ -645,54 +781,48 @@ function gameLoop(now) {
         state.hasFood = true;
         state.timerStarted = true;
         state.timeLeft = cfg.timePerOrder;
+        state.receiver.holdingFoodBox = false;
         playSfx("pickup");
         showToast("🍔 FOOD PICKED! TIMER STARTED!");
         updateHud(cfg);
       }
     } else {
+      // Step 2: Reach Receiver drop-off ring -> Enables DELIVER FOOD button / E key
       const recZone = {
-        x: state.receiver.x - 24,
-        y: state.receiver.y - 18,
-        w: state.receiver.w + 48,
-        h: state.receiver.h + 36
+        x: state.receiver.x - 32,
+        y: state.receiver.y - 24,
+        w: state.receiver.w + 64,
+        h: state.receiver.h + 48
       };
-      if (overlaps(state.rider, recZone)) {
-        state.ordersDone++;
-        state.coins += cfg.reward;
-        state.hasFood = false;
-        state.timerStarted = false;
-        state.receiver.happyTimer = 1.1;
-        playSfx("deliver");
+      const nearReceiver = overlaps(state.rider, recZone);
 
-        if (state.ordersDone >= cfg.ordersNeeded) {
-          playSfx("win");
-          if (state.currentLevel >= state.unlockedLevel) {
-            state.unlockedLevel = state.currentLevel + 1;
-          }
-          openResult(
-            true,
-            `${cfg.title} Complete!`,
-            `${cfg.district} deliveries finished! Earned ₹${cfg.reward}. Next level unlocked!`
-          );
-          return;
+      if (nearReceiver !== state.canDeliverNow) {
+        state.canDeliverNow = nearReceiver;
+        if (nearReceiver) {
+          deliverActionBtn.classList.remove("hidden");
+          deliverActionBtn.disabled = false;
         } else {
-          showToast("✅ DELIVERED! GET NEXT ORDER AT FOOD SHOP");
-          setupLocations(cfg);
-          updateHud(cfg);
+          deliverActionBtn.classList.add("hidden");
+          deliverActionBtn.disabled = true;
         }
+        updateHud(cfg);
       }
     }
 
     state.hudSyncAccum += dt;
     if (state.hudSyncAccum >= 0.08) {
-      hudSpeed.textContent = `${Math.round(state.rider.speed * 0.35)} km/h`;
+      hudSpeed.textContent = `${Math.round(state.rider.speed * 0.38)} km/h`;
       if (state.hasFood && state.timerStarted) {
         hudTimer.textContent = `${Math.max(0, state.timeLeft).toFixed(1)}s`;
+      }
+      if (nitroBar && nitroPct) {
+        nitroBar.style.width = `${Math.round(state.nitro)}%`;
+        nitroPct.textContent = `${Math.round(state.nitro)}%`;
       }
       state.hudSyncAccum = 0;
     }
 
-    drawRoadScene(cfg, brakeOn);
+    drawRoadScene(cfg, brakeOn, wantNitro);
     drawMiniMap(cfg);
     requestAnimationFrame(gameLoop);
   } catch (err) {
@@ -700,7 +830,7 @@ function gameLoop(now) {
   }
 }
 
-function drawRoadScene(cfg, brakeOn) {
+function drawRoadScene(cfg, brakeOn, wantNitro) {
   if (!ctx) return;
   const w = gameCanvas.width;
   const h = gameCanvas.height;
@@ -754,23 +884,28 @@ function drawRoadScene(cfg, brakeOn) {
   ctx.fillText(!state.hasFood ? "PICK FOOD" : "HAS FOOD", 0, 28);
   ctx.restore();
 
-  // 2. FOOD RECEIVER
+  // 2. FOOD RECEIVER & DROP RING
   const rec = state.receiver;
   const jumpOffset = rec.happyTimer > 0
-    ? -Math.abs(Math.sin(state.animTime * 16)) * 10
+    ? -Math.abs(Math.sin(state.animTime * 16)) * 11
     : Math.sin(state.animTime * 5) * 2.5;
-  const waveAngle = state.hasFood ? Math.sin(state.animTime * 10) * 0.5 : 0.1;
+  const waveAngle = state.hasFood ? Math.sin(state.animTime * 10) * 0.55 : 0.1;
+
+  // Drop-off zone ring
+  if (state.hasFood) {
+    ctx.save();
+    ctx.strokeStyle = state.canDeliverNow ? "#10b981" : "#fbbf24";
+    ctx.fillStyle = state.canDeliverNow ? "rgba(16, 185, 129, 0.16)" : "rgba(251, 191, 36, 0.08)";
+    ctx.lineWidth = state.canDeliverNow ? 3 : 2;
+    ctx.beginPath();
+    ctx.arc(rec.x + rec.w / 2, rec.y + rec.h / 2, 34 + Math.sin(state.animTime * 7) * 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
 
   ctx.save();
   ctx.translate(rec.x + rec.w / 2, rec.y + rec.h / 2 + jumpOffset);
-
-  if (state.hasFood) {
-    ctx.strokeStyle = "#34d399";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(0, 0, 25 + Math.sin(state.animTime * 7) * 3, 0, Math.PI * 2);
-    ctx.stroke();
-  }
 
   const legSwing = Math.sin(state.animTime * 6) * 4;
   ctx.strokeStyle = "#64748b";
@@ -811,10 +946,20 @@ function drawRoadScene(cfg, brakeOn) {
   ctx.arc(0, -14, 7.5, 0, Math.PI * 2);
   ctx.fill();
 
+  // Food box held by receiver after delivery
+  if (rec.holdingFoodBox) {
+    ctx.fillStyle = "#f59e0b";
+    ctx.strokeStyle = "#fef3c7";
+    ctx.lineWidth = 1.5;
+    roundRectPath(ctx, -7, -2, 14, 10, 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
   ctx.fillStyle = "#e2e8f0";
   ctx.font = "bold 10px sans-serif";
   ctx.textAlign = "center";
-  ctx.fillText(rec.happyTimer > 0 ? "YUM! 🍔" : "RECEIVER", 0, -26);
+  ctx.fillText(rec.happyTimer > 0 ? "RECEIVED! 🍔" : "RECEIVER", 0, -27);
   ctx.restore();
 
   // 3. OPPOSITE ROAD BIKES
@@ -844,10 +989,12 @@ function drawRoadScene(cfg, brakeOn) {
     ctx.restore();
   });
 
-  // Exhaust puffs
+  // Exhaust / Nitro puffs
   state.particles.forEach((p) => {
     const alpha = Math.max(0, p.life / p.maxLife);
-    ctx.fillStyle = `rgba(212, 212, 216, ${alpha * 0.45})`;
+    ctx.fillStyle = p.nitro
+      ? `rgba(34, 211, 238, ${alpha * 0.75})`
+      : `rgba(212, 212, 216, ${alpha * 0.45})`;
     ctx.beginPath();
     ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
     ctx.fill();
@@ -859,9 +1006,20 @@ function drawRoadScene(cfg, brakeOn) {
 
   ctx.save();
   ctx.translate(r.x + r.w / 2 + engineVib, r.y + r.h / 2);
+
+  // Horn pulse ring
+  if (state.hornWave > 0) {
+    ctx.strokeStyle = `rgba(251, 191, 36, ${state.hornWave})`;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, 28 + (1 - state.hornWave) * 34, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
   ctx.rotate(r.steerAngle);
 
-  ctx.fillStyle = "rgba(253, 224, 71, 0.18)";
+  // Headlight beam
+  ctx.fillStyle = wantNitro ? "rgba(34, 211, 238, 0.25)" : "rgba(253, 224, 71, 0.18)";
   ctx.beginPath();
   ctx.moveTo(-7, -26);
   ctx.lineTo(7, -26);
@@ -870,7 +1028,8 @@ function drawRoadScene(cfg, brakeOn) {
   ctx.closePath();
   ctx.fill();
 
-  ctx.fillStyle = "#f59e0b";
+  // Bike frame
+  ctx.fillStyle = wantNitro ? "#22d3ee" : "#f59e0b";
   roundRectPath(ctx, -11, -24, 22, 48, 8);
   ctx.fill();
 
@@ -903,6 +1062,17 @@ function drawRoadScene(cfg, brakeOn) {
   ctx.fillText("RIDER", 0, -3.5);
 
   ctx.restore();
+
+  // Floating delivery popups
+  state.floatingTexts.forEach((ft) => {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+    ctx.fillStyle = ft.color;
+    ctx.font = "bold 12px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(ft.text, ft.x, ft.y);
+    ctx.restore();
+  });
 }
 
 function drawMiniMap(cfg) {
@@ -917,13 +1087,13 @@ function drawMiniMap(cfg) {
   mapCtx.fillRect(0, 0, mw, mh);
 
   mapCtx.fillStyle = "#27272a";
-  mapCtx.fillRect(8, 8, 72, 72);
-  mapCtx.fillRect(8, 94, 72, 74);
-  mapCtx.fillRect(mw - 80, 8, 72, 72);
-  mapCtx.fillRect(mw - 80, 94, 72, 74);
+  mapCtx.fillRect(8, 8, 72, 64);
+  mapCtx.fillRect(8, 84, 72, 68);
+  mapCtx.fillRect(mw - 80, 8, 72, 64);
+  mapCtx.fillRect(mw - 80, 84, 72, 68);
 
   mapCtx.fillStyle = "#3f3f46";
-  mapCtx.fillRect(0, mh * 0.48, mw, 10);
+  mapCtx.fillRect(0, mh * 0.48, mw, 9);
 
   mapCtx.fillStyle = "#52525b";
   mapCtx.fillRect(205 * sx, 0, 310 * sx, mh);
