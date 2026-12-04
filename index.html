@@ -2,165 +2,162 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Delivery Hub: Cartoon Tycoon</title>
-  <!-- Tailwind CSS -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Food Dash: Delivery Rider</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Tone.js for Audio -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css" />
 </head>
-<body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex flex-col select-none overflow-x-hidden">
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen select-none overflow-hidden">
 
-  <!-- 1. LOGIN SCREEN -->
-  <div id="login-modal" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md flex items-center justify-center z-50">
-    <div class="bg-slate-900 border-4 border-indigo-500/50 p-8 rounded-3xl shadow-2xl max-w-md w-full mx-4 text-center relative overflow-hidden">
-      <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-indigo-500/20 text-indigo-400 mb-4 border-4 border-indigo-400 animate-bounce">
-        <span class="text-4xl">🚚</span>
+  <!-- 1. LOGIN SCREEN (Username + Password) -->
+  <div id="login-screen" class="fixed inset-0 bg-slate-950 flex items-center justify-center z-50 p-4">
+    <div class="bg-slate-900 border-2 border-amber-500/40 rounded-2xl p-8 max-w-md w-full shadow-2xl">
+      <div class="text-center mb-6">
+        <div class="text-5xl mb-2">🛵🍔</div>
+        <h1 class="text-2xl font-black text-amber-400 tracking-wide">FOOD DASH RIDER</h1>
+        <p class="text-xs text-slate-400 mt-1">Login with username and password to start shift</p>
       </div>
-      <h1 class="text-3xl font-black tracking-wider text-yellow-400 uppercase">Delivery Hub</h1>
-      <p class="text-xs text-indigo-300 font-bold tracking-widest mt-1 mb-6">Simulation Core G0290</p>
 
-      <form id="login-form" class="space-y-4 text-left">
+      <form id="login-form" class="space-y-4">
         <div>
-          <label class="block text-xs font-black uppercase tracking-wider text-indigo-300 mb-1">Dispatcher Name</label>
-          <input type="text" id="dispatcher-name" required value="Speedy Express" class="w-full bg-slate-950 border-2 border-indigo-500/80 rounded-xl px-4 py-3 text-white font-bold placeholder-slate-500 focus:outline-none focus:border-yellow-400 transition">
+          <label class="block text-xs font-bold uppercase text-slate-300 mb-1">Username</label>
+          <input id="username-input" type="text" required placeholder="Enter rider username"
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-amber-400" />
         </div>
 
         <div>
-          <label class="block text-xs font-black uppercase tracking-wider text-indigo-300 mb-1">Hub Region</label>
-          <select id="hub-region" class="w-full bg-slate-950 border-2 border-indigo-500/80 rounded-xl px-4 py-3 text-white font-bold focus:outline-none focus:border-yellow-400 transition">
-            <option value="Toon-Metro">Metro Central Toons</option>
-            <option value="Eco-Valley">Eco Green Valley</option>
-            <option value="Sky-Express">Express Skyways</option>
-          </select>
+          <label class="block text-xs font-bold uppercase text-slate-300 mb-1">Password</label>
+          <input id="password-input" type="password" required placeholder="Enter password"
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-amber-400" />
         </div>
 
-        <button type="submit" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-black py-3.5 px-4 rounded-xl shadow-lg border-b-4 border-amber-700 transition active:translate-y-1 mt-6 flex items-center justify-center gap-2 text-lg">
-          <span>🚀 LOGIN TO DISPATCH</span>
+        <p id="login-error" class="text-xs text-rose-400 hidden"></p>
+
+        <button type="submit"
+          class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-black py-3 rounded-xl transition cursor-pointer">
+          LOGIN & OPEN LEVELS
         </button>
       </form>
     </div>
   </div>
 
-  <!-- 2. LEVEL SELECTOR HUB SCREEN -->
-  <div id="level-select-screen" class="hidden fixed inset-0 bg-slate-950 z-40 p-6 flex flex-col justify-between overflow-y-auto">
-    <header class="flex justify-between items-center border-b-4 border-slate-800 pb-4">
+  <!-- 2. LEVEL SELECT SCREEN (Level by Level) -->
+  <div id="level-screen" class="hidden fixed inset-0 bg-slate-950 z-40 flex flex-col p-6 overflow-y-auto">
+    <div class="flex items-center justify-between border-b border-slate-800 pb-4 mb-6">
       <div>
-        <h2 class="text-2xl font-black text-yellow-400 uppercase tracking-wider">Select Shift Phase Level</h2>
-        <p class="text-xs text-indigo-300 font-semibold" id="hub-welcome-title">Welcome Dispatcher!</p>
+        <h2 class="text-xl font-black text-amber-400">SELECT DELIVERY LEVEL</h2>
+        <p id="rider-greeting" class="text-xs text-slate-400">Rider: -</p>
       </div>
-      <button id="logout-btn" class="exit-btn-fx bg-red-600 hover:bg-red-500 text-white font-black px-4 py-2 rounded-xl text-xs border-b-4 border-red-800 transition">
-        🚪 LOGOUT
-      </button>
-    </header>
-
-    <!-- 10 Level Cards Grid -->
-    <main class="grid grid-cols-2 md:grid-cols-5 gap-4 my-6 flex-1 items-center" id="levels-grid">
-      <!-- Dynamic Level Cards JS render -->
-    </main>
-
-    <footer class="text-center text-xs text-slate-500 font-bold border-t-2 border-slate-900 pt-3">
-      Logistics Tycoon G0290 • Select any phase to launch shift
-    </footer>
-  </div>
-
-  <!-- 3. GAMEPLAY INTERFACE -->
-  <div id="game-ui" class="hidden flex-col h-screen overflow-hidden">
-    <!-- Top Navigation Header -->
-    <header class="bg-slate-900 border-b-4 border-indigo-600 px-6 py-3 flex items-center justify-between gap-4">
-      <div class="flex items-center gap-4">
-        <!-- Animated Exit Button back to Level Hub -->
-        <button id="exit-game-btn" class="exit-btn-fx bg-gradient-to-r from-red-600 to-rose-500 hover:from-red-500 hover:to-rose-400 text-white font-black px-4 py-2 rounded-xl text-xs border-b-4 border-red-800 shadow-lg flex items-center gap-1.5 transition">
-          <span class="text-sm">⬅️</span>
-          <span>EXIT TO HUB</span>
+      <div class="flex items-center gap-3">
+        <button id="hub-music-btn" class="bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-xl text-xs font-bold border border-slate-700">
+          🎵 Music: ON
         </button>
-
-        <span class="bg-amber-400 text-slate-950 text-xs font-black px-3 py-1.5 rounded-full uppercase border-2 border-amber-600" id="current-phase-badge">Phase 1</span>
-        <h2 class="text-sm font-bold text-slate-100 hidden md:block" id="dispatcher-display">Dispatcher</h2>
+        <button id="logout-btn" class="bg-rose-600 hover:bg-rose-500 px-3 py-2 rounded-xl text-xs font-bold">
+          Logout
+        </button>
       </div>
+    </div>
 
-      <!-- Live Dashboard Stats -->
-      <div class="flex items-center gap-6 text-sm">
-        <div class="flex flex-col items-center">
-          <span class="text-[10px] text-indigo-300 font-bold uppercase">Coins 🪙</span>
-          <span class="font-black text-amber-400 text-base" id="stat-revenue">₹0</span>
-        </div>
-        <div class="flex flex-col items-center">
-          <span class="text-[10px] text-indigo-300 font-bold uppercase">Sorted 📦</span>
-          <span class="font-black text-cyan-400 text-base" id="stat-sorted">0 / 10</span>
-        </div>
-        <div class="flex flex-col items-center">
-          <span class="text-[10px] text-indigo-300 font-bold uppercase">Accuracy 🎯</span>
-          <span class="font-black text-emerald-400 text-base" id="stat-accuracy">100%</span>
-        </div>
-        <div class="flex flex-col items-center">
-          <span class="text-[10px] text-indigo-300 font-bold uppercase">Stress 💥</span>
-          <div class="w-20 bg-slate-950 h-3 rounded-full overflow-hidden mt-1 border-2 border-slate-700">
-            <div id="stress-bar" class="bg-emerald-400 h-full w-0 transition-all duration-300"></div>
-          </div>
+    <div id="levels-list" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4"></div>
+  </div>
+
+  <!-- 3. GAMEPLAY SCREEN -->
+  <div id="game-screen" class="hidden flex-col h-screen">
+    <!-- Top HUD -->
+    <header class="bg-slate-900 border-b border-slate-800 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <button id="back-levels-btn" class="bg-slate-800 hover:bg-slate-700 text-xs font-bold px-3 py-2 rounded-xl border border-slate-700">
+          ⬅ Levels
+        </button>
+        <div>
+          <div id="hud-level-title" class="text-sm font-black text-amber-400">Level 1</div>
+          <div id="hud-order-info" class="text-xs text-slate-400">Deliver order to target door</div>
         </div>
       </div>
 
-      <!-- Action Toggles -->
+      <div class="flex items-center gap-6">
+        <div class="text-center">
+          <div class="text-[10px] uppercase text-slate-400">Time Left</div>
+          <div id="hud-timer" class="text-base font-black text-cyan-400">30s</div>
+        </div>
+        <div class="text-center">
+          <div class="text-[10px] uppercase text-slate-400">Orders Done</div>
+          <div id="hud-orders" class="text-base font-black text-emerald-400">0 / 1</div>
+        </div>
+        <div class="text-center">
+          <div class="text-[10px] uppercase text-slate-400">Coins</div>
+          <div id="hud-coins" class="text-base font-black text-amber-400">₹0</div>
+        </div>
+      </div>
+
       <div class="flex items-center gap-2">
-        <button id="music-btn" class="bg-purple-600 hover:bg-purple-500 text-white font-bold px-3 py-1.5 rounded-xl text-xs border-b-2 border-purple-800 transition">🎵 Audio</button>
-        <button id="pause-btn" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-3 py-1.5 rounded-xl text-xs border-b-2 border-slate-950 transition">Pause</button>
+        <button id="game-music-btn" class="bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-xl text-xs font-bold border border-slate-700">
+          🎵 Music: ON
+        </button>
+        <button id="restart-level-btn" class="bg-indigo-600 hover:bg-indigo-500 px-3 py-2 rounded-xl text-xs font-bold">
+          Restart
+        </button>
       </div>
     </header>
 
-    <!-- Gameplay Area -->
-    <main class="flex-1 grid grid-cols-12 gap-4 p-4 overflow-hidden bg-slate-950">
-      
-      <!-- Conveyor Track & Bins -->
-      <section class="col-span-8 flex flex-col gap-4 h-full relative">
-        <div class="bg-slate-900 border-4 border-slate-800 rounded-2xl p-4 flex-1 relative flex flex-col justify-between overflow-hidden shadow-2xl">
-          <div class="flex justify-between items-center text-xs font-black text-indigo-300 border-b-2 border-slate-800 pb-2">
-            <span>AUTOMATED CONVEYOR BELT ⚡</span>
-            <span id="belt-speed-indicator" class="text-amber-400">Speed: 1.0x</span>
+    <!-- Main Road + Side Location Map -->
+    <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 p-4 overflow-hidden">
+      <!-- Road & Delivery Door Canvas (8 cols) -->
+      <section class="lg:col-span-8 relative bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden flex items-center justify-center">
+        <canvas id="road-canvas" width="760" height="520" class="max-w-full max-h-full rounded-xl"></canvas>
+        <div class="absolute bottom-3 left-3 bg-slate-950/80 border border-slate-700 px-3 py-1.5 rounded-xl text-[11px] text-slate-300">
+          Controls: <span class="text-amber-400 font-bold">Arrow Keys / WASD</span> to ride bike • Reach the <span class="text-emerald-400 font-bold">Door Zone</span> in time!
+        </div>
+      </section>
+
+      <!-- Side Location Mini-Map & Route Info (4 cols) -->
+      <aside class="lg:col-span-4 bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between gap-4">
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-xs font-black uppercase tracking-wider text-amber-400">📍 Location Mini-Map</h3>
+            <span id="map-zone-label" class="text-xs text-slate-400">Zone A</span>
           </div>
 
-          <!-- Conveyor Belt -->
-          <div id="conveyor-track" class="relative w-full h-40 bg-slate-800/90 rounded-2xl border-4 border-slate-700 my-auto flex items-center overflow-hidden">
-            <div class="conveyor-texture absolute inset-0 opacity-30 pointer-events-none"></div>
-          </div>
+          <canvas id="minimap-canvas" width="320" height="260" class="w-full bg-slate-950 border border-slate-800 rounded-xl"></canvas>
 
-          <div class="text-xs font-black text-slate-400 text-center">👇 Drag packages to Bins or Click to Quick-Sort</div>
+          <div class="mt-3 space-y-1.5 text-xs text-slate-300">
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-amber-400 inline-block"></span>
+              <span>Your Delivery Bike</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-rose-500 inline-block"></span>
+              <span>Opposite Traffic Bikes</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-sm bg-emerald-400 inline-block"></span>
+              <span>Customer Door Delivery Point</span>
+            </div>
+          </div>
         </div>
 
-        <!-- Bins Container -->
-        <div class="grid grid-cols-4 gap-3 h-44" id="sorting-bins-container"></div>
-      </section>
-
-      <!-- Fleet Dispatch Bays -->
-      <section class="col-span-4 bg-slate-900 border-4 border-slate-800 rounded-2xl p-4 flex flex-col gap-3 overflow-y-auto">
-        <h3 class="text-xs font-black uppercase tracking-wider text-indigo-300 border-b-2 border-slate-800 pb-2 flex justify-between items-center">
-          <span>Active Dispatch Bays</span>
-          <span class="text-emerald-400 text-xs font-mono" id="fleet-status">Ready</span>
-        </h3>
-        <div id="dispatch-bays" class="flex flex-col gap-3 flex-1 overflow-y-auto pr-1"></div>
-      </section>
-
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-slate-400 space-y-1">
+          <div class="font-bold text-slate-200">Shift Tip:</div>
+          <div>Opposite bikes-ah idikama pathukonga. Time mudiyarathukku munnadi door-kitta bike stop panni food deliver pannunga!</div>
+        </div>
+      </aside>
     </main>
-
-    <!-- Footer -->
-    <footer class="bg-slate-900 border-t-4 border-slate-800 px-6 py-2 flex justify-between items-center text-xs font-bold text-slate-400">
-      <div>Hub Engine: <span class="text-emerald-400">Simulation Active 🚀</span></div>
-      <div id="phase-progress-bar" class="flex gap-1.5"></div>
-    </footer>
   </div>
 
-  <!-- PHASE COMPLETE MODAL -->
-  <div id="phase-complete-modal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center z-50">
-    <div class="bg-slate-900 border-4 border-emerald-500 p-6 rounded-3xl max-w-sm w-full text-center shadow-2xl space-y-4">
-      <div class="w-16 h-16 bg-emerald-500/20 text-emerald-400 rounded-full flex items-center justify-center mx-auto text-3xl animate-bounce border-2 border-emerald-400">
-        🌟
-      </div>
-      <h3 class="text-2xl font-black text-yellow-400" id="modal-title">Phase Complete!</h3>
-      <p class="text-sm font-semibold text-slate-200" id="modal-desc">Great sorting!</p>
+  <!-- RESULT MODAL (Level Clear / Time Up / Crash) -->
+  <div id="result-modal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+    <div class="bg-slate-900 border-2 border-slate-700 rounded-2xl p-6 max-w-sm w-full text-center space-y-4">
+      <div id="result-icon" class="text-4xl">🎉</div>
+      <h3 id="result-title" class="text-xl font-black text-amber-400">Level Complete!</h3>
+      <p id="result-msg" class="text-sm text-slate-300">Food delivered on time.</p>
       <div class="flex gap-2 pt-2">
-        <button id="modal-hub-btn" class="flex-1 bg-slate-700 hover:bg-slate-600 text-white font-black py-2.5 rounded-xl border-b-4 border-slate-900 transition">Level Hub</button>
-        <button id="next-phase-btn" class="flex-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black py-2.5 rounded-xl border-b-4 border-emerald-700 transition">Next Phase ➔</button>
+        <button id="result-levels-btn" class="flex-1 bg-slate-800 hover:bg-slate-700 py-2.5 rounded-xl text-xs font-bold">
+          Levels
+        </button>
+        <button id="result-action-btn" class="flex-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 py-2.5 rounded-xl text-xs font-black">
+          Next Level
+        </button>
       </div>
     </div>
   </div>
