@@ -1,213 +1,201 @@
 /**
- * Delivery Hub: Logistics Tycoon (Simulation G0290 Core)
- * Single-file Vanilla JS Engine
+ * Delivery Hub: Cartoon Logistics Tycoon
+ * Built with Tone.js Audio Loops & Cartoon Visuals
  */
 
-// ----------------------------------------------------
-// 1. GAME DATA & 10 COMPLETE PHASES CONFIG
-// ----------------------------------------------------
+// 1. CARTOON GAME PHASES & CONFIGS
 const GAME_PHASES = [
   {
     phase: 1,
-    title: "Phase 1: Local Neighborhood Delivery",
+    title: "Phase 1: Neighborhood Express",
     targetPackages: 8,
     spawnInterval: 2500,
     conveyorSpeed: 1.0,
-    allowedTypes: ["STD", "EXP"],
+    allowedTypes: ["EXP", "STD"],
     bins: [
-      { id: "STD", label: "Standard Ground", color: "border-blue-500 bg-blue-500/10 text-blue-400" },
-      { id: "EXP", label: "Express Rush", color: "border-amber-500 bg-amber-500/10 text-amber-400" }
+      { id: "EXP", label: "🚀 Cartoon Express", color: "border-amber-400 bg-amber-500/20 text-amber-300" },
+      { id: "STD", label: "📦 Normal Parcel", color: "border-blue-400 bg-blue-500/20 text-blue-300" }
     ],
     vehicles: [
-      { id: "v1", name: "Delivery Bike", type: "STD", maxCap: 4, currentCap: 0, status: "Ready" },
-      { id: "v2", name: "Local Van", type: "EXP", maxCap: 4, currentCap: 0, status: "Ready" }
+      { id: "v1", name: "⚡ Express Bike", type: "EXP", maxCap: 4, currentCap: 0, status: "Ready", avatar: "🏍️" },
+      { id: "v2", name: "🚐 Town Van", type: "STD", maxCap: 4, currentCap: 0, status: "Ready", avatar: "🚐" }
     ]
   },
   {
     phase: 2,
-    title: "Phase 2: Metro Sorting Dispatch",
+    title: "Phase 2: Toon City Metro",
     targetPackages: 12,
     spawnInterval: 2200,
     conveyorSpeed: 1.2,
-    allowedTypes: ["STD", "EXP", "ECO"],
+    allowedTypes: ["EXP", "STD", "ECO"],
     bins: [
-      { id: "STD", label: "Standard Ground", color: "border-blue-500 bg-blue-500/10 text-blue-400" },
-      { id: "EXP", label: "Express Rush", color: "border-amber-500 bg-amber-500/10 text-amber-400" },
-      { id: "ECO", label: "Eco Green Transit", color: "border-emerald-500 bg-emerald-500/10 text-emerald-400" }
+      { id: "EXP", label: "🚀 Cartoon Express", color: "border-amber-400 bg-amber-500/20 text-amber-300" },
+      { id: "STD", label: "📦 Normal Parcel", color: "border-blue-400 bg-blue-500/20 text-blue-300" },
+      { id: "ECO", label: "🌱 Eco Green Box", color: "border-emerald-400 bg-emerald-500/20 text-emerald-300" }
     ],
     vehicles: [
-      { id: "v1", name: "Courier Bike", type: "STD", maxCap: 4, currentCap: 0, status: "Ready" },
-      { id: "v2", name: "Metro Van A", type: "EXP", maxCap: 4, currentCap: 0, status: "Ready" },
-      { id: "v3", name: "EV Cargo Trike", type: "ECO", maxCap: 4, currentCap: 0, status: "Ready" }
+      { id: "v1", name: "⚡ Express Runner", type: "EXP", maxCap: 4, currentCap: 0, status: "Ready", avatar: "🏎️" },
+      { id: "v2", name: "📦 Metro Truck", type: "STD", maxCap: 5, currentCap: 0, status: "Ready", avatar: "🚚" },
+      { id: "v3", name: "🌱 EV Eco Trike", type: "ECO", maxCap: 4, currentCap: 0, status: "Ready", avatar: "🛺" }
     ]
   },
   {
     phase: 3,
-    title: "Phase 3: Express Overnight Rush",
+    title: "Phase 3: Fast Overnight Rush",
     targetPackages: 15,
     spawnInterval: 1900,
     conveyorSpeed: 1.4,
-    allowedTypes: ["STD", "EXP", "ECO", "FRG"],
+    allowedTypes: ["EXP", "FRG", "ECO", "STD"],
     bins: [
-      { id: "STD", label: "Standard", color: "border-blue-500 bg-blue-500/10 text-blue-400" },
-      { id: "EXP", label: "Overnight Air", color: "border-amber-500 bg-amber-500/10 text-amber-400" },
-      { id: "ECO", label: "Eco Fleet", color: "border-emerald-500 bg-emerald-500/10 text-emerald-400" },
-      { id: "FRG", label: "Fragile Glass", color: "border-purple-500 bg-purple-500/10 text-purple-400" }
+      { id: "EXP", label: "🚀 Cartoon Express", color: "border-amber-400 bg-amber-500/20 text-amber-300" },
+      { id: "FRG", label: "🍷 Fragile Glass", color: "border-purple-400 bg-purple-500/20 text-purple-300" },
+      { id: "ECO", label: "🌱 Eco Green Box", color: "border-emerald-400 bg-emerald-500/20 text-emerald-300" },
+      { id: "STD", label: "📦 Normal Parcel", color: "border-blue-400 bg-blue-500/20 text-blue-300" }
     ],
     vehicles: [
-      { id: "v1", name: "Express Air Van", type: "EXP", maxCap: 5, currentCap: 0, status: "Ready" },
-      { id: "v2", name: "Glass Care Shuttle", type: "FRG", maxCap: 3, currentCap: 0, status: "Ready" },
-      { id: "v3", name: "EV Truck", type: "ECO", maxCap: 7, currentCap: 0, status: "Ready" }
+      { id: "v1", name: "🚀 Jet Express", type: "EXP", maxCap: 5, currentCap: 0, status: "Ready", avatar: "✈️" },
+      { id: "v2", name: "🍷 Soft Care Bus", type: "FRG", maxCap: 4, currentCap: 0, status: "Ready", avatar: "🚌" }
     ]
   },
   {
     phase: 4,
-    title: "Phase 4: Eco-Green Fleet Initiative",
+    title: "Phase 4: Eco Green Sprint",
     targetPackages: 18,
     spawnInterval: 1700,
     conveyorSpeed: 1.5,
     allowedTypes: ["ECO", "EXP", "STD"],
     bins: [
-      { id: "ECO", label: "Solar Bike Line", color: "border-emerald-500 bg-emerald-500/10 text-emerald-400" },
-      { id: "EXP", label: "Priority Hub", color: "border-amber-500 bg-amber-500/10 text-amber-400" },
-      { id: "STD", label: "Ground Route", color: "border-blue-500 bg-blue-500/10 text-blue-400" }
+      { id: "ECO", label: "🌱 Eco Green Box", color: "border-emerald-400 bg-emerald-500/20 text-emerald-300" },
+      { id: "EXP", label: "🚀 Cartoon Express", color: "border-amber-400 bg-amber-500/20 text-amber-300" },
+      { id: "STD", label: "📦 Normal Parcel", color: "border-blue-400 bg-blue-500/20 text-blue-300" }
     ],
     vehicles: [
-      { id: "v1", name: "Solar EV Bike", type: "ECO", maxCap: 6, currentCap: 0, status: "Ready" },
-      { id: "v2", name: "Bio-Diesel Truck", type: "STD", maxCap: 6, currentCap: 0, status: "Ready" },
-      { id: "v3", name: "Fast EV Van", type: "EXP", maxCap: 6, currentCap: 0, status: "Ready" }
+      { id: "v1", name: "🌱 Solar Truck", type: "ECO", maxCap: 6, currentCap: 0, status: "Ready", avatar: "🛻" },
+      { id: "v2", name: "🚀 Turbo Express", type: "EXP", maxCap: 6, currentCap: 0, status: "Ready", avatar: "🏎️" }
     ]
   },
   {
     phase: 5,
-    title: "Phase 5: Heavy Logistics & Freight",
+    title: "Phase 5: Heavy Freight Toons",
     targetPackages: 20,
     spawnInterval: 1600,
     conveyorSpeed: 1.6,
-    allowedTypes: ["HVY", "STD", "EXP", "FRG"],
+    allowedTypes: ["HVY", "EXP", "STD", "FRG"],
     bins: [
-      { id: "HVY", label: "Heavy Freight", color: "border-red-500 bg-red-500/10 text-red-400" },
-      { id: "STD", label: "Standard", color: "border-blue-500 bg-blue-500/10 text-blue-400" },
-      { id: "EXP", label: "Express", color: "border-amber-500 bg-amber-500/10 text-amber-400" },
-      { id: "FRG", label: "Fragile", color: "border-purple-500 bg-purple-500/10 text-purple-400" }
+      { id: "HVY", label: "🏋️ Heavy Crate", color: "border-red-400 bg-red-500/20 text-red-300" },
+      { id: "EXP", label: "🚀 Cartoon Express", color: "border-amber-400 bg-amber-500/20 text-amber-300" },
+      { id: "STD", label: "📦 Normal Parcel", color: "border-blue-400 bg-blue-500/20 text-blue-300" },
+      { id: "FRG", label: "🍷 Fragile Glass", color: "border-purple-400 bg-purple-500/20 text-purple-300" }
     ],
     vehicles: [
-      { id: "v1", name: "18-Wheeler Heavy Rig", type: "HVY", maxCap: 8, currentCap: 0, status: "Ready" },
-      { id: "v2", name: "Cargo Truck B", type: "STD", maxCap: 6, currentCap: 0, status: "Ready" },
-      { id: "v3", name: "Fragile Van", type: "FRG", maxCap: 6, currentCap: 0, status: "Ready" }
+      { id: "v1", name: "🏋️ Mega Rig", type: "HVY", maxCap: 7, currentCap: 0, status: "Ready", avatar: "🚛" },
+      { id: "v2", name: "🚀 Rocket Express", type: "EXP", maxCap: 6, currentCap: 0, status: "Ready", avatar: "🚀" }
     ]
   },
   {
     phase: 6,
-    title: "Phase 6: Automated Conveyor Surge",
-    targetPackages: 25,
+    title: "Phase 6: Auto Conveyor Mania",
+    targetPackages: 24,
     spawnInterval: 1400,
     conveyorSpeed: 1.8,
     allowedTypes: ["STD", "EXP", "ECO", "HVY"],
     bins: [
-      { id: "STD", label: "Auto-Sort A", color: "border-blue-500 bg-blue-500/10 text-blue-400" },
-      { id: "EXP", label: "Auto-Sort B", color: "border-amber-500 bg-amber-500/10 text-amber-400" },
-      { id: "ECO", label: "Auto Eco C", color: "border-emerald-500 bg-emerald-500/10 text-emerald-400" },
-      { id: "HVY", label: "Heavy Pallet", color: "border-red-500 bg-red-500/10 text-red-400" }
+      { id: "EXP", label: "🚀 Cartoon Express", color: "border-amber-400 bg-amber-500/20 text-amber-300" },
+      { id: "STD", label: "📦 Normal Parcel", color: "border-blue-400 bg-blue-500/20 text-blue-300" },
+      { id: "ECO", label: "🌱 Eco Green Box", color: "border-emerald-400 bg-emerald-500/20 text-emerald-300" },
+      { id: "HVY", label: "🏋️ Heavy Crate", color: "border-red-400 bg-red-500/20 text-red-300" }
     ],
     vehicles: [
-      { id: "v1", name: "Auto Hauler 1", type: "STD", maxCap: 8, currentCap: 0, status: "Ready" },
-      { id: "v2", name: "Surge Express Van", type: "EXP", maxCap: 8, currentCap: 0, status: "Ready" },
-      { id: "v3", name: "Heavy Cargo Flatbed", type: "HVY", maxCap: 9, currentCap: 0, status: "Ready" }
+      { id: "v1", name: "🚀 Surge Express", type: "EXP", maxCap: 8, currentCap: 0, status: "Ready", avatar: "🏎️" },
+      { id: "v2", name: "📦 Speed Hauler", type: "STD", maxCap: 8, currentCap: 0, status: "Ready", avatar: "🚚" }
     ]
   },
   {
     phase: 7,
-    title: "Phase 7: Hazardous & Fragile Protocol",
+    title: "Phase 7: Hazardous Toon Zone",
     targetPackages: 28,
     spawnInterval: 1300,
     conveyorSpeed: 1.9,
-    allowedTypes: ["HAZ", "FRG", "EXP", "STD"],
+    allowedTypes: ["HAZ", "EXP", "FRG", "STD"],
     bins: [
-      { id: "HAZ", label: "Hazmat Bunker", color: "border-yellow-500 bg-yellow-500/10 text-yellow-400" },
-      { id: "FRG", label: "Glass & Delicate", color: "border-purple-500 bg-purple-500/10 text-purple-400" },
-      { id: "EXP", label: "Priority Route", color: "border-amber-500 bg-amber-500/10 text-amber-400" },
-      { id: "STD", label: "Standard", color: "border-blue-500 bg-blue-500/10 text-blue-400" }
+      { id: "HAZ", label: "⚠️ Toxic Barrel", color: "border-yellow-400 bg-yellow-500/20 text-yellow-300" },
+      { id: "EXP", label: "🚀 Cartoon Express", color: "border-amber-400 bg-amber-500/20 text-amber-300" },
+      { id: "FRG", label: "🍷 Fragile Glass", color: "border-purple-400 bg-purple-500/20 text-purple-300" },
+      { id: "STD", label: "📦 Normal Parcel", color: "border-blue-400 bg-blue-500/20 text-blue-300" }
     ],
     vehicles: [
-      { id: "v1", name: "Hazmat Containment Unit", type: "HAZ", maxCap: 7, currentCap: 0, status: "Ready" },
-      { id: "v2", name: "Padded Suspended Truck", type: "FRG", maxCap: 7, currentCap: 0, status: "Ready" },
-      { id: "v3", name: "Express Courier", type: "EXP", maxCap: 7, currentCap: 0, status: "Ready" }
+      { id: "v1", name: "⚠️ Safe Haz Van", type: "HAZ", maxCap: 7, currentCap: 0, status: "Ready", avatar: "🚐" },
+      { id: "v2", name: "🚀 Sky Express", type: "EXP", maxCap: 7, currentCap: 0, status: "Ready", avatar: "🛩️" }
     ]
   },
   {
     phase: 8,
-    title: "Phase 8: Drone Skyways Expansion",
+    title: "Phase 8: Cartoon Drone Skyways",
     targetPackages: 30,
     spawnInterval: 1100,
     conveyorSpeed: 2.1,
     allowedTypes: ["DRN", "EXP", "ECO", "STD"],
     bins: [
-      { id: "DRN", label: "Drone Pad Skyway", color: "border-cyan-500 bg-cyan-500/10 text-cyan-400" },
-      { id: "EXP", label: "Express Ground", color: "border-amber-500 bg-amber-500/10 text-amber-400" },
-      { id: "ECO", label: "Eco Line", color: "border-emerald-500 bg-emerald-500/10 text-emerald-400" },
-      { id: "STD", label: "Standard Freight", color: "border-blue-500 bg-blue-500/10 text-blue-400" }
+      { id: "DRN", label: "🛸 Cartoon Drone", color: "border-cyan-400 bg-cyan-500/20 text-cyan-300" },
+      { id: "EXP", label: "🚀 Cartoon Express", color: "border-amber-400 bg-amber-500/20 text-amber-300" },
+      { id: "ECO", label: "🌱 Eco Green Box", color: "border-emerald-400 bg-emerald-500/20 text-emerald-300" },
+      { id: "STD", label: "📦 Normal Parcel", color: "border-blue-400 bg-blue-500/20 text-blue-300" }
     ],
     vehicles: [
-      { id: "v1", name: "Octocopter Drone Squad", type: "DRN", maxCap: 10, currentCap: 0, status: "Ready" },
-      { id: "v2", name: "Skyway Transport Shuttle", type: "EXP", maxCap: 10, currentCap: 0, status: "Ready" },
-      { id: "v3", name: "Ground EV Pod", type: "ECO", maxCap: 10, currentCap: 0, status: "Ready" }
+      { id: "v1", name: "🛸 Drone Squad", type: "DRN", maxCap: 9, currentCap: 0, status: "Ready", avatar: "🛸" },
+      { id: "v2", name: "🚀 Air Express", type: "EXP", maxCap: 9, currentCap: 0, status: "Ready", avatar: "🚀" }
     ]
   },
   {
     phase: 9,
-    title: "Phase 9: Global Mega-Hub Surge",
+    title: "Phase 9: Global Mega-Toon Hub",
     targetPackages: 35,
     spawnInterval: 950,
     conveyorSpeed: 2.3,
-    allowedTypes: ["STD", "EXP", "HAZ", "HVY"],
+    allowedTypes: ["EXP", "STD", "HAZ", "HVY"],
     bins: [
-      { id: "STD", label: "Global Ground", color: "border-blue-500 bg-blue-500/10 text-blue-400" },
-      { id: "EXP", label: "Interstate Air", color: "border-amber-500 bg-amber-500/10 text-amber-400" },
-      { id: "HAZ", label: "Chem Storage", color: "border-yellow-500 bg-yellow-500/10 text-yellow-400" },
-      { id: "HVY", label: "Industrial Freight", color: "border-red-500 bg-red-500/10 text-red-400" }
+      { id: "EXP", label: "🚀 Cartoon Express", color: "border-amber-400 bg-amber-500/20 text-amber-300" },
+      { id: "STD", label: "📦 Normal Parcel", color: "border-blue-400 bg-blue-500/20 text-blue-300" },
+      { id: "HAZ", label: "⚠️ Toxic Barrel", color: "border-yellow-400 bg-yellow-500/20 text-yellow-300" },
+      { id: "HVY", label: "🏋️ Heavy Crate", color: "border-red-400 bg-red-500/20 text-red-300" }
     ],
     vehicles: [
-      { id: "v1", name: "Intermodal Container Rig", type: "HVY", maxCap: 12, currentCap: 0, status: "Ready" },
-      { id: "v2", name: "Air Jet Transport", type: "EXP", maxCap: 12, currentCap: 0, status: "Ready" },
-      { id: "v3", name: "Hazmat Freight Car", type: "HAZ", maxCap: 11, currentCap: 0, status: "Ready" }
+      { id: "v1", name: "🚀 Express Jet", type: "EXP", maxCap: 10, currentCap: 0, status: "Ready", avatar: "🛩️" },
+      { id: "v2", name: "🏋️ Heavy Train", type: "HVY", maxCap: 12, currentCap: 0, status: "Ready", avatar: "🚂" }
     ]
   },
   {
     phase: 10,
-    title: "Phase 10: Logistics Mastermind (Ultimate Shift)",
+    title: "Phase 10: Cartoon Mastermind",
     targetPackages: 40,
     spawnInterval: 800,
     conveyorSpeed: 2.6,
-    allowedTypes: ["STD", "EXP", "ECO", "FRG", "HVY", "HAZ", "DRN"],
+    allowedTypes: ["EXP", "STD", "ECO", "FRG", "HVY", "HAZ", "DRN"],
     bins: [
-      { id: "STD", label: "Master Bin A (Standard)", color: "border-blue-500 bg-blue-500/10 text-blue-400" },
-      { id: "EXP", label: "Master Bin B (Express)", color: "border-amber-500 bg-amber-500/10 text-amber-400" },
-      { id: "FRG", label: "Master Bin C (Fragile)", color: "border-purple-500 bg-purple-500/10 text-purple-400" },
-      { id: "HAZ", label: "Master Bin D (Hazmat)", color: "border-yellow-500 bg-yellow-500/10 text-yellow-400" }
+      { id: "EXP", label: "🚀 Cartoon Express", color: "border-amber-400 bg-amber-500/20 text-amber-300" },
+      { id: "STD", label: "📦 Normal Parcel", color: "border-blue-400 bg-blue-500/20 text-blue-300" },
+      { id: "FRG", label: "🍷 Fragile Glass", color: "border-purple-400 bg-purple-500/20 text-purple-300" },
+      { id: "HAZ", label: "⚠️ Toxic Barrel", color: "border-yellow-400 bg-yellow-500/20 text-yellow-300" }
     ],
     vehicles: [
-      { id: "v1", name: "Hyperloop Pod Dispatcher", type: "EXP", maxCap: 14, currentCap: 0, status: "Ready" },
-      { id: "v2", name: "Autonomous Convoy", type: "STD", maxCap: 14, currentCap: 0, status: "Ready" },
-      { id: "v3", name: "Heavy Cargo Cargo Aircraft", type: "HVY", maxCap: 12, currentCap: 0, status: "Ready" }
+      { id: "v1", name: "🚀 Hyper Express Pod", type: "EXP", maxCap: 12, currentCap: 0, status: "Ready", avatar: "🚀" },
+      { id: "v2", name: "📦 Auto Convoy", type: "STD", maxCap: 12, currentCap: 0, status: "Ready", avatar: "🚛" }
     ]
   }
 ];
 
-// Package Types Visual Metaphor
+// Cartoon Character Graphics & Details
 const PACKAGE_TYPES = {
-  STD: { label: "Standard", value: 150, icon: "📦" },
-  EXP: { label: "Express", value: 300, icon: "⚡" },
-  ECO: { label: "Eco-Parcel", value: 200, icon: "🌱" },
-  FRG: { label: "Fragile Glass", value: 350, icon: "🍷" },
-  HVY: { label: "Heavy Crate", value: 500, icon: "🏋️" },
-  HAZ: { label: "Hazmat Barrel", value: 450, icon: "⚠️" },
-  DRN: { label: "Drone Pod", value: 400, icon: "🛸" }
+  EXP: { label: "Cartoon Express", value: 350, icon: "🚀", cartoonFace: "🤖⚡", bg: "bg-amber-400 border-amber-600 text-slate-950" },
+  STD: { label: "Standard Box", value: 150, icon: "📦", cartoonFace: "📦🙂", bg: "bg-blue-400 border-blue-600 text-slate-950" },
+  ECO: { label: "Eco Green", value: 200, icon: "🌱", cartoonFace: "🌱😃", bg: "bg-emerald-400 border-emerald-600 text-slate-950" },
+  FRG: { label: "Fragile Glass", value: 350, icon: "🍷", cartoonFace: "🍷😳", bg: "bg-purple-400 border-purple-600 text-slate-950" },
+  HVY: { label: "Heavy Crate", value: 500, icon: "🏋️", cartoonFace: "🏋️😠", bg: "bg-red-400 border-red-600 text-slate-950" },
+  HAZ: { label: "Toxic Barrel", value: 450, icon: "⚠️", cartoonFace: "⚠️🤪", bg: "bg-yellow-400 border-yellow-600 text-slate-950" },
+  DRN: { label: "Drone Pod", value: 400, icon: "🛸", cartoonFace: "🛸😎", bg: "bg-cyan-400 border-cyan-600 text-slate-950" }
 };
 
-// ----------------------------------------------------
 // 2. STATE MANAGEMENT
-// ----------------------------------------------------
 let currentState = {
   dispatcherName: "",
   region: "",
@@ -216,44 +204,68 @@ let currentState = {
   sortedCount: 0,
   totalAttempts: 0,
   correctAttempts: 0,
-  stressLevel: 0, // 0 to 100
+  stressLevel: 0,
   isPaused: false,
-  soundEnabled: true,
+  musicEnabled: true,
   activePackages: [],
   spawnTimer: null,
   gameLoopTimer: null
 };
 
-// Audio Synth Initialization using Tone.js
-let synth = null;
+// 3. TONE.JS AUDIO & BACKGROUND MUSIC SYNTH
+let soundSynth = null;
+let bgMusicLoop = null;
 
-function initAudio() {
+function initCartoonAudio() {
   try {
-    synth = new Tone.Synth().toDestination();
+    Tone.start();
+    soundSynth = new Tone.Synth().toDestination();
+
+    // Cartoon Upbeat Melody Background Loop
+    const synthMusic = new Tone.PolySynth(Tone.Synth).toDestination();
+    synthMusic.volume.value = -16;
+
+    const melody = [
+      { time: "0:0", note: "C4", duration: "8n" },
+      { time: "0:1", note: "E4", duration: "8n" },
+      { time: "0:2", note: "G4", duration: "8n" },
+      { time: "0:3", note: "C5", duration: "8n" },
+      { time: "1:0", note: "A4", duration: "8n" },
+      { time: "1:2", note: "F4", duration: "8n" }
+    ];
+
+    bgMusicLoop = new Tone.Part((time, value) => {
+      if (currentState.musicEnabled && !currentState.isPaused) {
+        synthMusic.triggerAttackRelease(value.note, value.duration, time);
+      }
+    }, melody);
+
+    bgMusicLoop.loop = true;
+    bgMusicLoop.loopEnd = "2m";
+    Tone.Transport.bpm.value = 120;
+    Tone.Transport.start();
+    bgMusicLoop.start(0);
   } catch (e) {
-    console.log("Audio synth initialization deferred.");
+    console.log("Audio deferred until interaction.");
   }
 }
 
-function playSound(type) {
-  if (!currentState.soundEnabled || !synth) return;
+function playSoundEffect(type) {
+  if (!soundSynth) return;
   try {
-    Tone.start();
     if (type === "sort-correct") {
-      synth.triggerAttackRelease("C5", "8n");
+      soundSynth.triggerAttackRelease("E5", "8n");
     } else if (type === "sort-wrong") {
-      synth.triggerAttackRelease("G2", "8n");
+      soundSynth.triggerAttackRelease("F2", "8n");
     } else if (type === "dispatch") {
-      synth.triggerAttackRelease("G4", "4n");
+      soundSynth.triggerAttackRelease("C6", "4n");
     } else if (type === "phase-complete") {
-      synth.triggerAttackRelease("E5", "4n");
+      soundSynth.triggerAttackRelease("G5", "4n");
     }
   } catch(e) {}
 }
 
-// ----------------------------------------------------
-// 3. CORE DOM ELEMENTS
-// ----------------------------------------------------
+// 4. DOM ELEMENTS
 const loginModal = document.getElementById("login-modal");
 const loginForm = document.getElementById("login-form");
 const gameUI = document.getElementById("game-ui");
@@ -272,49 +284,43 @@ const phaseProgressBar = document.getElementById("phase-progress-bar");
 
 const phaseCompleteModal = document.getElementById("phase-complete-modal");
 const nextPhaseBtn = document.getElementById("next-phase-btn");
-const soundBtn = document.getElementById("sound-btn");
+const musicBtn = document.getElementById("music-btn");
 const pauseBtn = document.getElementById("pause-btn");
 
-// ----------------------------------------------------
-// 4. GAME INITIALIZATION & LOGIN
-// ----------------------------------------------------
+// 5. GAME START
 loginForm.addEventListener("submit", (e) => {
   e.preventDefault();
-  currentState.dispatcherName = document.getElementById("dispatcher-name").value || "Dispatcher";
+  currentState.dispatcherName = document.getElementById("dispatcher-name").value || "Hero Dispatcher";
   currentState.region = document.getElementById("hub-region").value;
 
   loginModal.classList.add("hidden");
   gameUI.classList.remove("hidden");
   gameUI.classList.add("flex");
 
-  dispatcherDisplay.innerText = `${currentState.dispatcherName} (${currentState.region})`;
+  dispatcherDisplay.innerText = `Hero: ${currentState.dispatcherName}`;
 
-  initAudio();
+  initCartoonAudio();
   setupPhaseProgressFooter();
   loadPhase(0);
 });
 
-// Sound Toggle Button
-soundBtn.addEventListener("click", () => {
-  currentState.soundEnabled = !currentState.soundEnabled;
-  soundBtn.innerText = currentState.soundEnabled ? "🔊 Audio" : "🔇 Muted";
+musicBtn.addEventListener("click", () => {
+  currentState.musicEnabled = !currentState.musicEnabled;
+  musicBtn.innerText = currentState.musicEnabled ? "🎵 Music: ON" : "🔇 Music: OFF";
 });
 
-// Pause Button Toggle
 pauseBtn.addEventListener("click", () => {
   currentState.isPaused = !currentState.isPaused;
   pauseBtn.innerText = currentState.isPaused ? "Resume" : "Pause";
 });
 
-// ----------------------------------------------------
-// 5. PHASE & LEVEL ENGINE
-// ----------------------------------------------------
+// 6. ENGINE PHASES
 function setupPhaseProgressFooter() {
   phaseProgressBar.innerHTML = "";
   GAME_PHASES.forEach((_, idx) => {
     const dot = document.createElement("div");
     dot.id = `phase-dot-${idx}`;
-    dot.className = "w-3 h-3 rounded-full bg-slate-700 border border-slate-600 transition-all";
+    dot.className = "w-3.5 h-3.5 rounded-full bg-slate-700 border-2 border-slate-600 transition-all";
     phaseProgressBar.appendChild(dot);
   });
 }
@@ -325,28 +331,25 @@ function loadPhase(phaseIndex) {
 
   currentState.sortedCount = 0;
   currentState.activePackages = [];
-  conveyorTrack.innerHTML = '<div class="conveyor-texture absolute inset-0 opacity-20 pointer-events-none"></div>';
+  conveyorTrack.innerHTML = '<div class="conveyor-texture absolute inset-0 opacity-30 pointer-events-none"></div>';
 
-  // Update Navigation UI
   currentPhaseBadge.innerText = config.title;
   statSorted.innerText = `0 / ${config.targetPackages}`;
 
-  // Highlight Current Footer Dot
   GAME_PHASES.forEach((_, idx) => {
     const dot = document.getElementById(`phase-dot-${idx}`);
     if (idx < phaseIndex) {
-      dot.className = "w-3 h-3 rounded-full bg-emerald-500 border border-emerald-400";
+      dot.className = "w-3.5 h-3.5 rounded-full bg-emerald-400 border-2 border-emerald-300";
     } else if (idx === phaseIndex) {
-      dot.className = "w-3 h-3 rounded-full bg-indigo-500 border border-indigo-400 animate-pulse";
+      dot.className = "w-3.5 h-3.5 rounded-full bg-amber-400 border-2 border-amber-300 animate-bounce";
     } else {
-      dot.className = "w-3 h-3 rounded-full bg-slate-700 border border-slate-600";
+      dot.className = "w-3.5 h-3.5 rounded-full bg-slate-700 border-2 border-slate-600";
     }
   });
 
   renderSortingBins(config.bins);
   renderDispatchVehicles(config.vehicles);
 
-  // Clear timers & restart loop
   clearInterval(currentState.spawnTimer);
   clearInterval(currentState.gameLoopTimer);
 
@@ -354,21 +357,19 @@ function loadPhase(phaseIndex) {
   currentState.gameLoopTimer = setInterval(updateConveyorPhysics, 50);
 }
 
-// Render Interactive Sorting Bins Dropzones
 function renderSortingBins(binsConfig) {
   sortingBinsContainer.innerHTML = "";
   binsConfig.forEach(bin => {
     const binEl = document.createElement("div");
     binEl.dataset.type = bin.id;
-    binEl.className = `bin-dropzone border-2 border-dashed rounded-xl p-3 flex flex-col justify-between items-center transition-all ${bin.color} relative overflow-hidden`;
+    binEl.className = `bin-dropzone border-4 border-dashed rounded-2xl p-3 flex flex-col justify-between items-center transition-all ${bin.color} relative overflow-hidden`;
 
     binEl.innerHTML = `
-      <div class="text-xs font-bold uppercase tracking-wider text-center pointer-events-none">${bin.label}</div>
-      <div class="text-3xl font-black opacity-30 my-2 pointer-events-none">${bin.id}</div>
-      <div class="text-[10px] bg-slate-900/60 px-2 py-0.5 rounded text-slate-300 pointer-events-none">Drop ${bin.id} Here</div>
+      <div class="text-xs font-black uppercase text-center pointer-events-none">${bin.label}</div>
+      <div class="text-4xl font-black opacity-40 my-1 pointer-events-none">${bin.id}</div>
+      <div class="text-[10px] bg-slate-950/80 px-2 py-0.5 rounded-full text-amber-300 font-bold pointer-events-none">Drop ${bin.id}</div>
     `;
 
-    // HTML5 Drag & Drop Listeners
     binEl.addEventListener("dragover", (e) => {
       e.preventDefault();
       binEl.classList.add("drag-over");
@@ -382,36 +383,32 @@ function renderSortingBins(binsConfig) {
       e.preventDefault();
       binEl.classList.remove("drag-over");
       const packageId = e.dataTransfer.getData("text/plain");
-      if (packageId) {
-        processPackageSort(packageId, bin.id);
-      }
+      if (packageId) processPackageSort(packageId, bin.id);
     });
 
     sortingBinsContainer.appendChild(binEl);
   });
 }
 
-// Render Vehicle Fleet Bays
 function renderDispatchVehicles(vehiclesConfig) {
   dispatchBays.innerHTML = "";
   vehiclesConfig.forEach(veh => {
     const vehCard = document.createElement("div");
     vehCard.id = `vehicle-${veh.id}`;
-    vehCard.className = "bg-slate-800/80 border border-slate-700 rounded-lg p-3 flex flex-col gap-2 transition";
+    vehCard.className = "bg-slate-800 border-2 border-indigo-500/40 rounded-xl p-3 flex flex-col gap-2 cartoon-bounce";
     
     vehCard.innerHTML = `
       <div class="flex justify-between items-center">
-        <span class="font-bold text-sm text-slate-200">${veh.name}</span>
-        <span class="text-xs px-2 py-0.5 bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 rounded-full font-mono">${veh.type}</span>
+        <span class="font-black text-sm text-amber-300">${veh.avatar} ${veh.name}</span>
+        <span class="text-[10px] font-black px-2 py-0.5 bg-indigo-500/30 text-indigo-300 border border-indigo-400/50 rounded-full font-mono">${veh.type}</span>
       </div>
       
-      <!-- Capacity Meter Bar -->
-      <div class="w-full bg-slate-900 h-2 rounded-full overflow-hidden border border-slate-700">
-        <div id="veh-bar-${veh.id}" class="bg-indigo-500 h-full w-0 transition-all duration-300"></div>
+      <div class="w-full bg-slate-950 h-3 rounded-full overflow-hidden border-2 border-slate-700">
+        <div id="veh-bar-${veh.id}" class="bg-amber-400 h-full w-0 transition-all duration-300"></div>
       </div>
-      <div class="flex justify-between text-xs text-slate-400">
-        <span>Capacity: <strong id="veh-count-${veh.id}" class="text-slate-200">0</strong>/${veh.maxCap}</span>
-        <button onclick="dispatchVehicle('${veh.id}')" id="veh-btn-${veh.id}" class="bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold px-2 py-1 rounded transition opacity-50 cursor-not-allowed" disabled>Dispatch</button>
+      <div class="flex justify-between items-center text-xs text-slate-300 font-bold">
+        <span>Capacity: <strong id="veh-count-${veh.id}" class="text-amber-400">0</strong>/${veh.maxCap}</span>
+        <button onclick="dispatchVehicle('${veh.id}')" id="veh-btn-${veh.id}" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black px-2.5 py-1 rounded-lg border-b-2 border-emerald-700 transition opacity-50 cursor-not-allowed" disabled>DISPATCH 🚀</button>
       </div>
     `;
 
@@ -419,16 +416,13 @@ function renderDispatchVehicles(vehiclesConfig) {
   });
 }
 
-// ----------------------------------------------------
-// 6. PACKAGE SPAWN & CONVEYOR MECHANICS
-// ----------------------------------------------------
+// 7. CARTOON PACKAGE SPAWNER
 function spawnPackage() {
   if (currentState.isPaused) return;
 
   const currentConfig = GAME_PHASES[currentState.currentPhaseIdx];
   if (currentState.sortedCount >= currentConfig.targetPackages) return;
 
-  // Pick random package type allowed for current level
   const allowed = currentConfig.allowedTypes;
   const selectedTypeKey = allowed[Math.floor(Math.random() * allowed.length)];
   const typeInfo = PACKAGE_TYPES[selectedTypeKey];
@@ -438,28 +432,29 @@ function spawnPackage() {
     id: pkgId,
     type: selectedTypeKey,
     info: typeInfo,
-    positionX: 0 // Left edge start percentage (0 to 100)
+    positionX: 0
   };
 
   currentState.activePackages.push(pkgData);
 
-  // Render DOM element for package
   const pkgEl = document.createElement("div");
   pkgEl.id = pkgId;
   pkgEl.draggable = true;
-  pkgEl.className = "package-card absolute top-4 w-28 h-24 bg-slate-800 border-2 border-indigo-500/60 rounded-xl flex flex-col justify-between p-2 shadow-lg cursor-grab z-10 hover:border-indigo-400";
+  pkgEl.className = `package-card absolute top-3 w-32 h-28 ${typeInfo.bg} border-4 rounded-2xl flex flex-col justify-between p-2 shadow-xl cursor-grab z-10`;
   pkgEl.style.left = "0%";
 
   pkgEl.innerHTML = `
-    <div class="flex justify-between items-center text-xs">
-      <span class="text-base">${typeInfo.icon}</span>
-      <span class="font-mono font-bold text-indigo-400 text-[10px]">${selectedTypeKey}</span>
+    <div class="flex justify-between items-center">
+      <span class="text-xl">${typeInfo.icon}</span>
+      <span class="font-black text-[10px] bg-slate-950/80 text-amber-300 px-1.5 py-0.5 rounded-md font-mono">${selectedTypeKey}</span>
     </div>
-    <div class="text-center font-bold text-xs text-slate-200 tracking-wider">${typeInfo.label}</div>
-    <div class="text-[9px] text-slate-400 text-end">₹${typeInfo.value}</div>
+    <div class="text-center font-black text-xs uppercase tracking-wide my-1">${typeInfo.cartoonFace}</div>
+    <div class="flex justify-between items-center text-[10px] font-black">
+      <span>${typeInfo.label}</span>
+      <span class="bg-slate-950/20 px-1 rounded">₹${typeInfo.value}</span>
+    </div>
   `;
 
-  // HTML5 Drag Events setup
   pkgEl.addEventListener("dragstart", (e) => {
     e.dataTransfer.setData("text/plain", pkgId);
     pkgEl.classList.add("dragging");
@@ -469,7 +464,6 @@ function spawnPackage() {
     pkgEl.classList.remove("dragging");
   });
 
-  // Quick-click Auto-Sort helper
   pkgEl.addEventListener("click", () => {
     processPackageSort(pkgId, selectedTypeKey);
   });
@@ -477,7 +471,6 @@ function spawnPackage() {
   conveyorTrack.appendChild(pkgEl);
 }
 
-// Move packages along conveyor belt
 function updateConveyorPhysics() {
   if (currentState.isPaused) return;
 
@@ -493,8 +486,7 @@ function updateConveyorPhysics() {
       pkgEl.style.left = `${pkg.positionX}%`;
     }
 
-    // Package reached right edge without being sorted (Missed package)
-    if (pkg.positionX >= 90) {
+    if (pkg.positionX >= 88) {
       removePackageFromConveyor(pkg.id);
       handleMissedPackage();
     }
@@ -507,9 +499,6 @@ function removePackageFromConveyor(pkgId) {
   if (el) el.remove();
 }
 
-// ----------------------------------------------------
-// 7. SORTING LOGIC & FLEET MANAGEMENT
-// ----------------------------------------------------
 function processPackageSort(packageId, targetedBinType) {
   const pkgData = currentState.activePackages.find(p => p.id === packageId);
   if (!pkgData) return;
@@ -517,22 +506,16 @@ function processPackageSort(packageId, targetedBinType) {
   currentState.totalAttempts++;
 
   if (pkgData.type === targetedBinType) {
-    // CORRECT SORT
     currentState.correctAttempts++;
     currentState.revenue += pkgData.info.value;
     currentState.sortedCount++;
+    currentState.stressLevel = Math.max(0, currentState.stressLevel - 5);
 
-    // Reduce Stress on correct sort
-    currentState.stressLevel = Math.max(0, currentState.stressLevel - 4);
-    playSound("sort-correct");
-
-    // Load to corresponding vehicle
+    playSoundEffect("sort-correct");
     assignPackageToVehicle(pkgData.type);
-
   } else {
-    // WRONG SORT
     currentState.stressLevel = Math.min(100, currentState.stressLevel + 15);
-    playSound("sort-wrong");
+    playSoundEffect("sort-wrong");
   }
 
   removePackageFromConveyor(packageId);
@@ -543,7 +526,7 @@ function processPackageSort(packageId, targetedBinType) {
 function handleMissedPackage() {
   currentState.totalAttempts++;
   currentState.stressLevel = Math.min(100, currentState.stressLevel + 20);
-  playSound("sort-wrong");
+  playSoundEffect("sort-wrong");
   updateDashboardStats();
 }
 
@@ -554,7 +537,6 @@ function assignPackageToVehicle(pkgType) {
   if (targetVeh && targetVeh.currentCap < targetVeh.maxCap) {
     targetVeh.currentCap++;
 
-    // Update Vehicle DOM UI
     const bar = document.getElementById(`veh-bar-${targetVeh.id}`);
     const countText = document.getElementById(`veh-count-${targetVeh.id}`);
     const btn = document.getElementById(`veh-btn-${targetVeh.id}`);
@@ -573,16 +555,14 @@ function assignPackageToVehicle(pkgType) {
   }
 }
 
-// Dispatch Vehicle Button Handler
 window.dispatchVehicle = function(vehId) {
   const currentConfig = GAME_PHASES[currentState.currentPhaseIdx];
   const veh = currentConfig.vehicles.find(v => v.id === vehId);
   if (!veh || veh.currentCap < veh.maxCap) return;
 
-  // Reset capacity and reward bonus
   veh.currentCap = 0;
   currentState.revenue += 1000;
-  playSound("dispatch");
+  playSoundEffect("dispatch");
 
   const bar = document.getElementById(`veh-bar-${veh.id}`);
   const countText = document.getElementById(`veh-count-${veh.id}`);
@@ -599,9 +579,6 @@ window.dispatchVehicle = function(vehId) {
   updateDashboardStats();
 };
 
-// ----------------------------------------------------
-// 8. DASHBOARD & PHASE ADVANCEMENT
-// ----------------------------------------------------
 function updateDashboardStats() {
   const currentConfig = GAME_PHASES[currentState.currentPhaseIdx];
 
@@ -613,14 +590,13 @@ function updateDashboardStats() {
     : 100;
   statAccuracy.innerText = `${accuracy}%`;
 
-  // Update Stress Bar Color Dynamic Indicator
   stressBar.style.width = `${currentState.stressLevel}%`;
   if (currentState.stressLevel > 75) {
     stressBar.className = "bg-red-500 h-full w-0 transition-all duration-300";
   } else if (currentState.stressLevel > 40) {
-    stressBar.className = "bg-amber-500 h-full w-0 transition-all duration-300";
+    stressBar.className = "bg-amber-400 h-full w-0 transition-all duration-300";
   } else {
-    stressBar.className = "bg-emerald-500 h-full w-0 transition-all duration-300";
+    stressBar.className = "bg-emerald-400 h-full w-0 transition-all duration-300";
   }
 }
 
@@ -630,17 +606,16 @@ function checkPhaseCompletion() {
   if (currentState.sortedCount >= currentConfig.targetPackages) {
     clearInterval(currentState.spawnTimer);
     clearInterval(currentState.gameLoopTimer);
-    playSound("phase-complete");
+    playSoundEffect("phase-complete");
 
-    // Check if Last Level Completed
     if (currentState.currentPhaseIdx >= GAME_PHASES.length - 1) {
-      document.getElementById("modal-title").innerText = "🏆 Logistics Mastermind Achieved!";
-      document.getElementById("modal-desc").innerText = `Congratulations ${currentState.dispatcherName}! You have successfully completed all 10 simulation phases for ${currentState.region} Hub! Total Revenue: ₹${currentState.revenue.toLocaleString()}`;
-      nextPhaseBtn.innerText = "Restart Full Simulation";
+      document.getElementById("modal-title").innerText = "🏆 Cartoon Mastermind Champion!";
+      document.getElementById("modal-desc").innerText = `Congrats ${currentState.dispatcherName}! You beat all 10 Cartoon logistics phases! Total Revenue: ₹${currentState.revenue.toLocaleString()}`;
+      nextPhaseBtn.innerText = "Replay Game 🔄";
     } else {
-      document.getElementById("modal-title").innerText = `${currentConfig.title} Complete!`;
-      document.getElementById("modal-desc").innerText = `Shift targets reached successfully with ₹${currentState.revenue.toLocaleString()} revenue!`;
-      nextPhaseBtn.innerText = "Advance to Next Phase";
+      document.getElementById("modal-title").innerText = `${currentConfig.title} Clear!`;
+      document.getElementById("modal-desc").innerText = `Level targets crushed with ₹${currentState.revenue.toLocaleString()} coins earned!`;
+      nextPhaseBtn.innerText = "Next Cartoon Phase ➔";
     }
 
     phaseCompleteModal.classList.remove("hidden");
@@ -651,14 +626,12 @@ nextPhaseBtn.addEventListener("click", () => {
   phaseCompleteModal.classList.add("hidden");
 
   if (currentState.currentPhaseIdx >= GAME_PHASES.length - 1) {
-    // Reset to level 1
     currentState.revenue = 0;
     currentState.totalAttempts = 0;
     currentState.correctAttempts = 0;
     currentState.stressLevel = 0;
     loadPhase(0);
   } else {
-    // Advance to next level
     loadPhase(currentState.currentPhaseIdx + 1);
   }
 });
