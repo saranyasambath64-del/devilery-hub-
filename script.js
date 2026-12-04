@@ -1,523 +1,543 @@
 /**
- * Delivery Hub: Cartoon Tycoon G0290 Core
- * Features Login, Level Selection Navigation, Interactive Conveyor Physics & Tone Audio
+ * Food Dash Rider - 2D Delivery Bike Game
+ * Login -> Level-by-Level Progression -> Bike Controls -> Side Location Mini-Map -> Door Delivery Timer + Music
  */
 
-// 1. CARTOON PHASES CONFIGURATION (10 LEVELS)
-const GAME_PHASES = [
-  {
-    phase: 1,
-    title: "Phase 1: Local Neighborhood",
-    targetPackages: 8,
-    spawnInterval: 2500,
-    conveyorSpeed: 1.0,
-    allowedTypes: ["EXP", "STD"],
-    bins: [
-      { id: "EXP", label: "🚀 Cartoon Express", color: "border-amber-400 bg-amber-500/20 text-amber-300" },
-      { id: "STD", label: "📦 Normal Parcel", color: "border-cyan-400 bg-cyan-500/20 text-cyan-300" }
-    ],
-    vehicles: [
-      { id: "v1", name: "⚡ Express Bike", type: "EXP", maxCap: 4, currentCap: 0, avatar: "🏍️" },
-      { id: "v2", name: "🚐 Local Van", type: "STD", maxCap: 4, currentCap: 0, avatar: "🚐" }
-    ]
-  },
-  {
-    phase: 2,
-    title: "Phase 2: Metro Dispatch",
-    targetPackages: 12,
-    spawnInterval: 2200,
-    conveyorSpeed: 1.2,
-    allowedTypes: ["EXP", "STD", "ECO"],
-    bins: [
-      { id: "EXP", label: "🚀 Cartoon Express", color: "border-amber-400 bg-amber-500/20 text-amber-300" },
-      { id: "STD", label: "📦 Normal Parcel", color: "border-cyan-400 bg-cyan-500/20 text-cyan-300" },
-      { id: "ECO", label: "🌱 Eco Green Box", color: "border-emerald-400 bg-emerald-500/20 text-emerald-300" }
-    ],
-    vehicles: [
-      { id: "v1", name: "⚡ Runner Van", type: "EXP", maxCap: 4, currentCap: 0, avatar: "🏎️" },
-      { id: "v2", name: "📦 Metro Truck", type: "STD", maxCap: 5, currentCap: 0, avatar: "🚚" },
-      { id: "v3", name: "🌱 EV Eco Trike", type: "ECO", maxCap: 4, currentCap: 0, avatar: "🛺" }
-    ]
-  },
-  {
-    phase: 3,
-    title: "Phase 3: Overnight Rush",
-    targetPackages: 15,
-    spawnInterval: 1900,
-    conveyorSpeed: 1.4,
-    allowedTypes: ["EXP", "STD", "ECO", "HVY"],
-    bins: [
-      { id: "EXP", label: "🚀 Cartoon Express", color: "border-amber-400 bg-amber-500/20 text-amber-300" },
-      { id: "STD", label: "📦 Normal Parcel", color: "border-cyan-400 bg-cyan-500/20 text-cyan-300" },
-      { id: "ECO", label: "🌱 Eco Green Box", color: "border-emerald-400 bg-emerald-500/20 text-emerald-300" },
-      { id: "HVY", label: "🏋️ Heavy Crate", color: "border-red-400 bg-red-500/20 text-red-300" }
-    ],
-    vehicles: [
-      { id: "v1", name: "🚀 Jet Shuttle", type: "EXP", maxCap: 5, currentCap: 0, avatar: "✈️" },
-      { id: "v2", name: "🏋️ Heavy Truck", type: "HVY", maxCap: 5, currentCap: 0, avatar: "🚛" }
-    ]
-  },
-  {
-    phase: 4,
-    title: "Phase 4: Eco Green Sprint",
-    targetPackages: 18,
-    spawnInterval: 1700,
-    conveyorSpeed: 1.5,
-    allowedTypes: ["ECO", "EXP", "STD"],
-    bins: [
-      { id: "ECO", label: "🌱 Eco Green Box", color: "border-emerald-400 bg-emerald-500/20 text-emerald-300" },
-      { id: "EXP", label: "🚀 Cartoon Express", color: "border-amber-400 bg-amber-500/20 text-amber-300" },
-      { id: "STD", label: "📦 Normal Parcel", color: "border-cyan-400 bg-cyan-500/20 text-cyan-300" }
-    ],
-    vehicles: [
-      { id: "v1", name: "🌱 Solar Truck", type: "ECO", maxCap: 6, currentCap: 0, avatar: "🛻" },
-      { id: "v2", name: "🚀 Turbo Runner", type: "EXP", maxCap: 6, currentCap: 0, avatar: "🏎️" }
-    ]
-  },
-  {
-    phase: 5,
-    title: "Phase 5: Heavy Logistics",
-    targetPackages: 20,
-    spawnInterval: 1600,
-    conveyorSpeed: 1.6,
-    allowedTypes: ["HVY", "EXP", "STD", "ECO"],
-    bins: [
-      { id: "HVY", label: "🏋️ Heavy Crate", color: "border-red-400 bg-red-500/20 text-red-300" },
-      { id: "EXP", label: "🚀 Cartoon Express", color: "border-amber-400 bg-amber-500/20 text-amber-300" },
-      { id: "STD", label: "📦 Normal Parcel", color: "border-cyan-400 bg-cyan-500/20 text-cyan-300" },
-      { id: "ECO", label: "🌱 Eco Green Box", color: "border-emerald-400 bg-emerald-500/20 text-emerald-300" }
-    ],
-    vehicles: [
-      { id: "v1", name: "🏋️ 18-Wheeler Rig", type: "HVY", maxCap: 7, currentCap: 0, avatar: "🚛" },
-      { id: "v2", name: "🚀 Fast Express", type: "EXP", maxCap: 6, currentCap: 0, avatar: "🚀" }
-    ]
-  },
-  { phase: 6, title: "Phase 6: Auto Conveyor Surge", targetPackages: 24, spawnInterval: 1400, conveyorSpeed: 1.8, allowedTypes: ["STD", "EXP", "ECO"], bins: [{ id: "EXP", label: "🚀 Express", color: "border-amber-400 bg-amber-500/20 text-amber-300" }, { id: "STD", label: "📦 Normal", color: "border-cyan-400 bg-cyan-500/20 text-cyan-300" }, { id: "ECO", label: "🌱 Eco Green", color: "border-emerald-400 bg-emerald-500/20 text-emerald-300" }], vehicles: [{ id: "v1", name: "🚀 Surge Express", type: "EXP", maxCap: 8, currentCap: 0, avatar: "🏎️" }] },
-  { phase: 7, title: "Phase 7: Hazardous Toon Protocol", targetPackages: 28, spawnInterval: 1300, conveyorSpeed: 1.9, allowedTypes: ["EXP", "STD", "HVY"], bins: [{ id: "EXP", label: "🚀 Express", color: "border-amber-400 bg-amber-500/20 text-amber-300" }, { id: "STD", label: "📦 Normal", color: "border-cyan-400 bg-cyan-500/20 text-cyan-300" }, { id: "HVY", label: "🏋️ Heavy Crate", color: "border-red-400 bg-red-500/20 text-red-300" }], vehicles: [{ id: "v1", name: "🚀 Sky Express", type: "EXP", maxCap: 8, currentCap: 0, avatar: "🛩️" }] },
-  { phase: 8, title: "Phase 8: Drone Skyways", targetPackages: 30, spawnInterval: 1100, conveyorSpeed: 2.1, allowedTypes: ["EXP", "ECO", "STD"], bins: [{ id: "EXP", label: "🚀 Express", color: "border-amber-400 bg-amber-500/20 text-amber-300" }, { id: "ECO", label: "🌱 Eco Green", color: "border-emerald-400 bg-emerald-500/20 text-emerald-300" }, { id: "STD", label: "📦 Normal", color: "border-cyan-400 bg-cyan-500/20 text-cyan-300" }], vehicles: [{ id: "v1", name: "🛸 Drone Squad", type: "EXP", maxCap: 10, currentCap: 0, avatar: "🛸" }] },
-  { phase: 9, title: "Phase 9: Global Mega Hub", targetPackages: 35, spawnInterval: 950, conveyorSpeed: 2.3, allowedTypes: ["EXP", "STD", "HVY"], bins: [{ id: "EXP", label: "🚀 Express", color: "border-amber-400 bg-amber-500/20 text-amber-300" }, { id: "STD", label: "📦 Normal", color: "border-cyan-400 bg-cyan-500/20 text-cyan-300" }, { id: "HVY", label: "🏋️ Heavy Crate", color: "border-red-400 bg-red-500/20 text-red-300" }], vehicles: [{ id: "v1", name: "🚀 Express Jet", type: "EXP", maxCap: 12, currentCap: 0, avatar: "🛩️" }] },
-  { phase: 10, title: "Phase 10: Logistics Mastermind", targetPackages: 40, spawnInterval: 800, conveyorSpeed: 2.6, allowedTypes: ["EXP", "STD", "ECO", "HVY"], bins: [{ id: "EXP", label: "🚀 Express", color: "border-amber-400 bg-amber-500/20 text-amber-300" }, { id: "STD", label: "📦 Normal", color: "border-cyan-400 bg-cyan-500/20 text-cyan-300" }, { id: "ECO", label: "🌱 Eco Green", color: "border-emerald-400 bg-emerald-500/20 text-emerald-300" }, { id: "HVY", label: "🏋️ Heavy", color: "border-red-400 bg-red-500/20 text-red-300" }], vehicles: [{ id: "v1", name: "🚀 Hyper Pod", type: "EXP", maxCap: 14, currentCap: 0, avatar: "🚀" }] }
+const LEVELS = [
+  { level: 1, name: "Level 1: Corner Cafe", zone: "North Street", timeLimit: 30, ordersNeeded: 1, trafficSpeed: 2.6, spawnDelay: 1500, reward: 150, doorSide: "right" },
+  { level: 2, name: "Level 2: Market Lane", zone: "Bazaar Road", timeLimit: 32, ordersNeeded: 2, trafficSpeed: 3.0, spawnDelay: 1350, reward: 220, doorSide: "left" },
+  { level: 3, name: "Level 3: School Avenue", zone: "Campus Block", timeLimit: 34, ordersNeeded: 2, trafficSpeed: 3.4, spawnDelay: 1200, reward: 300, doorSide: "right" },
+  { level: 4, name: "Level 4: Park Residency", zone: "Green Enclave", timeLimit: 36, ordersNeeded: 3, trafficSpeed: 3.8, spawnDelay: 1100, reward: 380, doorSide: "left" },
+  { level: 5, name: "Level 5: City Signal", zone: "Main Junction", timeLimit: 38, ordersNeeded: 3, trafficSpeed: 4.2, spawnDelay: 980, reward: 460, doorSide: "right" }
 ];
 
-// 2. PACKAGE STYLING & CARTOON ANIMATION CLASSES
-const PACKAGE_TYPES = {
-  EXP: { label: "Cartoon Express", value: 350, icon: "🚀", face: "🤖⚡", animClass: "pkg-express-fx" },
-  ECO: { label: "Eco Green Box", value: 200, icon: "🌱", face: "🌱😃", animClass: "pkg-eco-fx" },
-  STD: { label: "Standard Box", value: 150, icon: "📦", face: "📦💙", animClass: "pkg-std-fx" },
-  HVY: { label: "Heavy Crate", value: 500, icon: "🏋️", face: "🏋️💥", animClass: "pkg-hvy-fx" }
+const state = {
+  loggedInUser: null,
+  unlockedLevel: 1,
+  currentLevelIndex: 0,
+  ordersDelivered: 0,
+  coins: 0,
+  timeLeft: 30,
+  musicOn: true,
+  running: false,
+  keys: {},
+  traffic: [],
+  lastTrafficSpawn: 0,
+  lastFrameTime: 0,
+  timerAccumulator: 0,
+  bike: {
+    x: 380,
+    y: 420,
+    w: 38,
+    h: 56,
+    speed: 250
+  },
+  door: {
+    x: 560,
+    y: 75,
+    w: 84,
+    h: 44
+  }
 };
 
-// 3. GAME STATE
-let currentState = {
-  dispatcherName: "",
-  region: "",
-  currentPhaseIdx: 0,
-  unlockedPhase: 0, // Track unlocked levels
-  revenue: 0,
-  sortedCount: 0,
-  totalAttempts: 0,
-  correctAttempts: 0,
-  stressLevel: 0,
-  isPaused: false,
-  musicEnabled: true,
-  activePackages: [],
-  spawnTimer: null,
-  gameLoopTimer: null
-};
-
-// 4. AUDIO SYNTH
-let soundSynth = null;
-function initAudio() {
-  try {
-    Tone.start();
-    soundSynth = new Tone.Synth().toDestination();
-  } catch(e) {}
-}
-
-function playSound(type) {
-  if (!soundSynth) return;
-  try {
-    if (type === "sort-correct") soundSynth.triggerAttackRelease("E5", "8n");
-    else if (type === "sort-wrong") soundSynth.triggerAttackRelease("F2", "8n");
-    else if (type === "dispatch") soundSynth.triggerAttackRelease("C6", "4n");
-    else if (type === "phase-complete") soundSynth.triggerAttackRelease("G5", "4n");
-  } catch(e) {}
-}
-
-// 5. DOM ELEMENTS
-const loginModal = document.getElementById("login-modal");
+// DOM Elements
+const loginScreen = document.getElementById("login-screen");
 const loginForm = document.getElementById("login-form");
-const levelSelectScreen = document.getElementById("level-select-screen");
-const levelsGrid = document.getElementById("levels-grid");
-const hubWelcomeTitle = document.getElementById("hub-welcome-title");
+const usernameInput = document.getElementById("username-input");
+const passwordInput = document.getElementById("password-input");
+const loginError = document.getElementById("login-error");
+
+const levelScreen = document.getElementById("level-screen");
+const riderGreeting = document.getElementById("rider-greeting");
+const levelsList = document.getElementById("levels-list");
 const logoutBtn = document.getElementById("logout-btn");
+const hubMusicBtn = document.getElementById("hub-music-btn");
 
-const gameUI = document.getElementById("game-ui");
-const exitGameBtn = document.getElementById("exit-game-btn");
-const dispatcherDisplay = document.getElementById("dispatcher-display");
-const currentPhaseBadge = document.getElementById("current-phase-badge");
-const statRevenue = document.getElementById("stat-revenue");
-const statSorted = document.getElementById("stat-sorted");
-const statAccuracy = document.getElementById("stat-accuracy");
-const stressBar = document.getElementById("stress-bar");
+const gameScreen = document.getElementById("game-screen");
+const backLevelsBtn = document.getElementById("back-levels-btn");
+const restartLevelBtn = document.getElementById("restart-level-btn");
+const gameMusicBtn = document.getElementById("game-music-btn");
 
-const conveyorTrack = document.getElementById("conveyor-track");
-const sortingBinsContainer = document.getElementById("sorting-bins-container");
-const dispatchBays = document.getElementById("dispatch-bays");
-const phaseProgressBar = document.getElementById("phase-progress-bar");
+const hudLevelTitle = document.getElementById("hud-level-title");
+const hudOrderInfo = document.getElementById("hud-order-info");
+const hudTimer = document.getElementById("hud-timer");
+const hudOrders = document.getElementById("hud-orders");
+const hudCoins = document.getElementById("hud-coins");
+const mapZoneLabel = document.getElementById("map-zone-label");
 
-const phaseCompleteModal = document.getElementById("phase-complete-modal");
-const nextPhaseBtn = document.getElementById("next-phase-btn");
-const modalHubBtn = document.getElementById("modal-hub-btn");
-const pauseBtn = document.getElementById("pause-btn");
+const roadCanvas = document.getElementById("road-canvas");
+const roadCtx = roadCanvas.getContext("2d");
 
-// 6. LOGIN & NAVIGATION FLOW
-loginForm.addEventListener("submit", (e) => {
+const minimapCanvas = document.getElementById("minimap-canvas");
+const mapCtx = minimapCanvas.getContext("2d");
+
+const resultModal = document.getElementById("result-modal");
+const resultIcon = document.getElementById("result-icon");
+const resultTitle = document.getElementById("result-title");
+const resultMsg = document.getElementById("result-msg");
+const resultLevelsBtn = document.getElementById("result-levels-btn");
+const resultActionBtn = document.getElementById("result-action-btn");
+
+// Tone.js Music & SFX
+let sfxSynth = null;
+let bgPart = null;
+let audioReady = false;
+
+async function setupAudio() {
+  if (audioReady) return;
+  try {
+    await Tone.start();
+    sfxSynth = new Tone.Synth().toDestination();
+
+    const musicSynth = new Tone.PolySynth(Tone.Synth).toDestination();
+    musicSynth.volume.value = -16;
+
+    const notes = [
+      { time: "0:0", note: "C4", dur: "8n" },
+      { time: "0:1", note: "G4", dur: "8n" },
+      { time: "0:2", note: "A4", dur: "8n" },
+      { time: "0:3", note: "E4", dur: "8n" },
+      { time: "1:0", note: "F4", dur: "8n" },
+      { time: "1:1", note: "C5", dur: "8n" },
+      { time: "1:2", note: "G4", dur: "8n" },
+      { time: "1:3", note: "D4", dur: "8n" }
+    ];
+
+    bgPart = new Tone.Part((time, item) => {
+      if (state.musicOn && state.loggedInUser) {
+        musicSynth.triggerAttackRelease(item.note, item.dur, time);
+      }
+    }, notes);
+
+    bgPart.loop = true;
+    bgPart.loopEnd = "2m";
+    Tone.Transport.bpm.value = 118;
+    Tone.Transport.start();
+    bgPart.start(0);
+    audioReady = true;
+  } catch (err) {
+    // Ignore audio start errors before gesture
+  }
+}
+
+function playSfx(kind) {
+  if (!state.musicOn || !sfxSynth) return;
+  try {
+    if (kind === "deliver") sfxSynth.triggerAttackRelease("E5", "16n");
+    if (kind === "crash") sfxSynth.triggerAttackRelease("A2", "8n");
+    if (kind === "win") sfxSynth.triggerAttackRelease("G5", "8n");
+  } catch (err) {}
+}
+
+function updateMusicButtons() {
+  const label = state.musicOn ? "🎵 Music: ON" : "🔇 Music: OFF";
+  hubMusicBtn.textContent = label;
+  gameMusicBtn.textContent = label;
+}
+
+function toggleMusic() {
+  setupAudio();
+  state.musicOn = !state.musicOn;
+  updateMusicButtons();
+}
+
+hubMusicBtn.addEventListener("click", toggleMusic);
+gameMusicBtn.addEventListener("click", toggleMusic);
+
+// Login Flow
+loginForm.addEventListener("submit", async (e) => {
   e.preventDefault();
-  currentState.dispatcherName = document.getElementById("dispatcher-name").value || "Dispatcher";
-  currentState.region = document.getElementById("hub-region").value;
+  const u = usernameInput.value.trim();
+  const p = passwordInput.value.trim();
 
-  loginModal.classList.add("hidden");
-  showLevelHub();
-  initAudio();
+  if (!u || p.length < 3) {
+    loginError.textContent = "Please enter a username and a password (at least 3 characters).";
+    loginError.classList.remove("hidden");
+    return;
+  }
+
+  loginError.classList.add("hidden");
+  state.loggedInUser = u;
+  await setupAudio();
+  showLevelSelect();
 });
 
 logoutBtn.addEventListener("click", () => {
-  levelSelectScreen.classList.add("hidden");
-  loginModal.classList.remove("hidden");
+  state.running = false;
+  state.loggedInUser = null;
+  levelScreen.classList.add("hidden");
+  gameScreen.classList.add("hidden");
+  loginScreen.classList.remove("hidden");
+  passwordInput.value = "";
 });
 
-function showLevelHub() {
-  gameUI.classList.add("hidden");
-  gameUI.classList.remove("flex");
-  phaseCompleteModal.classList.add("hidden");
-  levelSelectScreen.classList.remove("hidden");
+function showLevelSelect() {
+  state.running = false;
+  resultModal.classList.add("hidden");
+  gameScreen.classList.add("hidden");
+  gameScreen.classList.remove("flex");
+  loginScreen.classList.add("hidden");
+  levelScreen.classList.remove("hidden");
 
-  clearInterval(currentState.spawnTimer);
-  clearInterval(currentState.gameLoopTimer);
-
-  hubWelcomeTitle.innerText = `Welcome, Dispatcher ${currentState.dispatcherName} • ${currentState.region} Hub`;
-  renderLevelGridCards();
+  riderGreeting.textContent = `Rider: ${state.loggedInUser} • Unlocked up to Level ${state.unlockedLevel}`;
+  renderLevels();
 }
 
-// Render Level Selection Cards (Phase 1 to 10)
-function renderLevelGridCards() {
-  levelsGrid.innerHTML = "";
-  GAME_PHASES.forEach((lvl, idx) => {
-    const isUnlocked = idx <= currentState.unlockedPhase;
+function renderLevels() {
+  levelsList.innerHTML = "";
+
+  LEVELS.forEach((lvl, idx) => {
+    const unlocked = lvl.level <= state.unlockedLevel;
     const card = document.createElement("div");
 
-    card.className = `p-4 rounded-2xl border-4 flex flex-col justify-between items-center text-center transition cursor-pointer ${
-      isUnlocked 
-        ? "bg-slate-900 border-indigo-500/80 hover:border-yellow-400 hover:scale-105 shadow-lg" 
-        : "bg-slate-950/60 border-slate-800 opacity-50 cursor-not-allowed"
-    }`;
+    card.className = unlocked
+      ? "bg-slate-900 border-2 border-amber-500/50 hover:border-amber-400 rounded-2xl p-4 flex flex-col justify-between gap-3 transition"
+      : "bg-slate-900/40 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between gap-3 opacity-50";
 
     card.innerHTML = `
-      <div class="text-xs font-black px-2 py-0.5 rounded-full ${isUnlocked ? 'bg-indigo-500/20 text-indigo-300' : 'bg-slate-800 text-slate-500'}">LEVEL ${lvl.phase}</div>
-      <div class="text-3xl my-2">${isUnlocked ? '🎮' : '🔒'}</div>
-      <div class="font-black text-sm text-slate-200">${lvl.title}</div>
-      <div class="text-[10px] text-slate-400 mt-1 font-bold">Goal: ${lvl.targetPackages} Packages</div>
+      <div>
+        <div class="flex items-center justify-between text-xs font-bold mb-1">
+          <span class="text-amber-400">LEVEL ${lvl.level}</span>
+          <span>${unlocked ? "🔓" : "🔒"}</span>
+        </div>
+        <div class="font-black text-sm text-white">${lvl.name}</div>
+        <div class="text-xs text-slate-400 mt-1">📍 ${lvl.zone}</div>
+      </div>
+      <div class="text-xs text-slate-300 border-t border-slate-800 pt-2 flex justify-between">
+        <span>⏱ ${lvl.timeLimit}s</span>
+        <span>📦 ${lvl.ordersNeeded} Door</span>
+        <span class="text-amber-400 font-bold">₹${lvl.reward}</span>
+      </div>
     `;
 
-    if (isUnlocked) {
-      card.addEventListener("click", () => launchPhaseGame(idx));
+    if (unlocked) {
+      card.addEventListener("click", () => startLevel(idx));
     }
 
-    levelsGrid.appendChild(card);
+    levelsList.appendChild(card);
   });
 }
 
-// Exit Button from Gameplay to Hub
-exitGameBtn.addEventListener("click", () => {
-  showLevelHub();
-});
+// Start & Reset Level
+function startLevel(index) {
+  state.currentLevelIndex = index;
+  const lvl = LEVELS[index];
 
-modalHubBtn.addEventListener("click", () => {
-  showLevelHub();
-});
+  state.ordersDelivered = 0;
+  state.timeLeft = lvl.timeLimit;
+  state.traffic = [];
+  state.lastTrafficSpawn = performance.now();
+  state.lastFrameTime = performance.now();
+  state.timerAccumulator = 0;
+  state.running = true;
 
-// 7. GAME LAUNCHER & PHYSICS
-function launchPhaseGame(phaseIdx) {
-  currentState.currentPhaseIdx = phaseIdx;
-  levelSelectScreen.classList.add("hidden");
-  gameUI.classList.remove("hidden");
-  gameUI.classList.add("flex");
+  placeDoorForOrder();
+  resetBikePosition();
 
-  dispatcherDisplay.innerText = `${currentState.dispatcherName} (${currentState.region})`;
-  setupPhaseProgressFooter();
-  loadPhase(phaseIdx);
+  levelScreen.classList.add("hidden");
+  resultModal.classList.add("hidden");
+  gameScreen.classList.remove("hidden");
+  gameScreen.classList.add("flex");
+
+  updateHud();
+  requestAnimationFrame(gameLoop);
 }
 
-function setupPhaseProgressFooter() {
-  phaseProgressBar.innerHTML = "";
-  GAME_PHASES.forEach((_, idx) => {
-    const dot = document.createElement("div");
-    dot.id = `phase-dot-${idx}`;
-    dot.className = "w-3 h-3 rounded-full bg-slate-800 border border-slate-700 transition-all";
-    phaseProgressBar.appendChild(dot);
-  });
+function resetBikePosition() {
+  state.bike.x = roadCanvas.width / 2 - state.bike.w / 2;
+  state.bike.y = roadCanvas.height - 95;
 }
 
-function loadPhase(phaseIndex) {
-  const config = GAME_PHASES[phaseIndex];
+function placeDoorForOrder() {
+  const lvl = LEVELS[state.currentLevelIndex];
+  const roadLeft = 210;
+  const roadRight = 550;
 
-  currentState.sortedCount = 0;
-  currentState.activePackages = [];
-  conveyorTrack.innerHTML = '<div class="conveyor-texture absolute inset-0 opacity-30 pointer-events-none"></div>';
-
-  currentPhaseBadge.innerText = config.title;
-  statSorted.innerText = `0 / ${config.targetPackages}`;
-
-  renderSortingBins(config.bins);
-  renderDispatchVehicles(config.vehicles);
-
-  clearInterval(currentState.spawnTimer);
-  clearInterval(currentState.gameLoopTimer);
-
-  currentState.spawnTimer = setInterval(spawnPackage, config.spawnInterval);
-  currentState.gameLoopTimer = setInterval(updateConveyorPhysics, 50);
-}
-
-function renderSortingBins(binsConfig) {
-  sortingBinsContainer.innerHTML = "";
-  binsConfig.forEach(bin => {
-    const binEl = document.createElement("div");
-    binEl.dataset.type = bin.id;
-    binEl.className = `bin-dropzone border-4 border-dashed rounded-2xl p-3 flex flex-col justify-between items-center transition-all ${bin.color} relative overflow-hidden`;
-
-    binEl.innerHTML = `
-      <div class="text-xs font-black uppercase text-center pointer-events-none">${bin.label}</div>
-      <div class="text-3xl font-black opacity-30 my-1 pointer-events-none">${bin.id}</div>
-      <div class="text-[10px] bg-slate-950/80 px-2 py-0.5 rounded-full text-amber-300 font-bold pointer-events-none">Drop ${bin.id}</div>
-    `;
-
-    binEl.addEventListener("dragover", (e) => { e.preventDefault(); binEl.classList.add("drag-over"); });
-    binEl.addEventListener("dragleave", () => binEl.classList.remove("drag-over"));
-    binEl.addEventListener("drop", (e) => {
-      e.preventDefault();
-      binEl.classList.remove("drag-over");
-      const packageId = e.dataTransfer.getData("text/plain");
-      if (packageId) processPackageSort(packageId, bin.id);
-    });
-
-    sortingBinsContainer.appendChild(binEl);
-  });
-}
-
-function renderDispatchVehicles(vehiclesConfig) {
-  dispatchBays.innerHTML = "";
-  vehiclesConfig.forEach(veh => {
-    const vehCard = document.createElement("div");
-    vehCard.id = `vehicle-${veh.id}`;
-    vehCard.className = "bg-slate-800 border-2 border-indigo-500/40 rounded-xl p-3 flex flex-col gap-2";
-    
-    vehCard.innerHTML = `
-      <div class="flex justify-between items-center">
-        <span class="font-black text-sm text-amber-300">${veh.avatar} ${veh.name}</span>
-        <span class="text-[10px] font-black px-2 py-0.5 bg-indigo-500/30 text-indigo-300 rounded-full font-mono">${veh.type}</span>
-      </div>
-      <div class="w-full bg-slate-950 h-3 rounded-full overflow-hidden border-2 border-slate-700">
-        <div id="veh-bar-${veh.id}" class="bg-amber-400 h-full w-0 transition-all duration-300"></div>
-      </div>
-      <div class="flex justify-between items-center text-xs text-slate-300 font-bold">
-        <span>Capacity: <strong id="veh-count-${veh.id}" class="text-amber-400">0</strong>/${veh.maxCap}</span>
-        <button onclick="dispatchVehicle('${veh.id}')" id="veh-btn-${veh.id}" class="bg-emerald-500 text-slate-950 text-xs font-black px-2.5 py-1 rounded-lg border-b-2 border-emerald-700 opacity-50 cursor-not-allowed" disabled>DISPATCH 🚀</button>
-      </div>
-    `;
-
-    dispatchBays.appendChild(vehCard);
-  });
-}
-
-// Spawner with Animated Package Colors (Express, Eco, Standard, Heavy)
-function spawnPackage() {
-  if (currentState.isPaused) return;
-
-  const currentConfig = GAME_PHASES[currentState.currentPhaseIdx];
-  if (currentState.sortedCount >= currentConfig.targetPackages) return;
-
-  const allowed = currentConfig.allowedTypes;
-  const selectedTypeKey = allowed[Math.floor(Math.random() * allowed.length)];
-  const typeInfo = PACKAGE_TYPES[selectedTypeKey];
-
-  const pkgId = "pkg_" + Math.random().toString(36).substr(2, 9);
-  const pkgData = { id: pkgId, type: selectedTypeKey, info: typeInfo, positionX: 0 };
-
-  currentState.activePackages.push(pkgData);
-
-  const pkgEl = document.createElement("div");
-  pkgEl.id = pkgId;
-  pkgEl.draggable = true;
-  pkgEl.className = `package-card absolute top-3 w-32 h-28 ${typeInfo.animClass} border-4 rounded-2xl flex flex-col justify-between p-2 shadow-xl z-10`;
-  pkgEl.style.left = "0%";
-
-  pkgEl.innerHTML = `
-    <div class="flex justify-between items-center">
-      <span class="text-xl">${typeInfo.icon}</span>
-      <span class="font-black text-[10px] bg-slate-950/80 text-amber-300 px-1.5 py-0.5 rounded-md font-mono">${selectedTypeKey}</span>
-    </div>
-    <div class="text-center font-black text-xs uppercase tracking-wide my-1">${typeInfo.face}</div>
-    <div class="flex justify-between items-center text-[10px] font-black">
-      <span>${typeInfo.label}</span>
-      <span class="bg-slate-950/20 px-1 rounded">₹${typeInfo.value}</span>
-    </div>
-  `;
-
-  pkgEl.addEventListener("dragstart", (e) => { e.dataTransfer.setData("text/plain", pkgId); pkgEl.classList.add("dragging"); });
-  pkgEl.addEventListener("dragend", () => pkgEl.classList.remove("dragging"));
-  pkgEl.addEventListener("click", () => processPackageSort(pkgId, selectedTypeKey));
-
-  conveyorTrack.appendChild(pkgEl);
-}
-
-function updateConveyorPhysics() {
-  if (currentState.isPaused) return;
-
-  const currentConfig = GAME_PHASES[currentState.currentPhaseIdx];
-  const moveStep = 0.5 * currentConfig.conveyorSpeed;
-
-  for (let i = currentState.activePackages.length - 1; i >= 0; i--) {
-    const pkg = currentState.activePackages[i];
-    pkg.positionX += moveStep;
-
-    const pkgEl = document.getElementById(pkg.id);
-    if (pkgEl) pkgEl.style.left = `${pkg.positionX}%`;
-
-    if (pkg.positionX >= 88) {
-      removePackageFromConveyor(pkg.id);
-      handleMissedPackage();
-    }
-  }
-}
-
-function removePackageFromConveyor(pkgId) {
-  currentState.activePackages = currentState.activePackages.filter(p => p.id !== pkgId);
-  const el = document.getElementById(pkgId);
-  if (el) el.remove();
-}
-
-function processPackageSort(packageId, targetedBinType) {
-  const pkgData = currentState.activePackages.find(p => p.id === packageId);
-  if (!pkgData) return;
-
-  currentState.totalAttempts++;
-
-  if (pkgData.type === targetedBinType) {
-    currentState.correctAttempts++;
-    currentState.revenue += pkgData.info.value;
-    currentState.sortedCount++;
-    currentState.stressLevel = Math.max(0, currentState.stressLevel - 5);
-    playSound("sort-correct");
-    assignPackageToVehicle(pkgData.type);
+  if (lvl.doorSide === "right") {
+    state.door.x = roadRight + 22;
   } else {
-    currentState.stressLevel = Math.min(100, currentState.stressLevel + 15);
-    playSound("sort-wrong");
+    state.door.x = roadLeft - state.door.w - 22;
+  }
+  state.door.y = 70 + ((state.ordersDelivered * 95) % 210);
+}
+
+function updateHud() {
+  const lvl = LEVELS[state.currentLevelIndex];
+  hudLevelTitle.textContent = lvl.name;
+  hudOrderInfo.textContent = `Zone: ${lvl.zone} • Deliver food before timer hits 0`;
+  mapZoneLabel.textContent = lvl.zone;
+  hudTimer.textContent = `${Math.max(0, Math.ceil(state.timeLeft))}s`;
+  hudOrders.textContent = `${state.ordersDelivered} / ${lvl.ordersNeeded}`;
+  hudCoins.textContent = `₹${state.coins}`;
+}
+
+backLevelsBtn.addEventListener("click", showLevelSelect);
+restartLevelBtn.addEventListener("click", () => startLevel(state.currentLevelIndex));
+resultLevelsBtn.addEventListener("click", showLevelSelect);
+
+resultActionBtn.addEventListener("click", () => {
+  const won = resultActionBtn.dataset.mode === "next";
+  if (won) {
+    const nextIdx = Math.min(LEVELS.length - 1, state.currentLevelIndex + 1);
+    startLevel(nextIdx);
+  } else {
+    startLevel(state.currentLevelIndex);
+  }
+});
+
+// Controls
+window.addEventListener("keydown", (e) => {
+  state.keys[e.key.toLowerCase()] = true;
+});
+
+window.addEventListener("keyup", (e) => {
+  state.keys[e.key.toLowerCase()] = false;
+});
+
+function spawnOppositeBike() {
+  const lvl = LEVELS[state.currentLevelIndex];
+  const lanes = [255, 335, 415, 495];
+  const laneX = lanes[Math.floor(Math.random() * lanes.length)];
+
+  state.traffic.push({
+    x: laneX - 18,
+    y: -65,
+    w: 36,
+    h: 54,
+    speed: lvl.trafficSpeed * 60 + Math.random() * 45
+  });
+}
+
+function rectsOverlap(a, b) {
+  return (
+    a.x < b.x + b.w &&
+    a.x + a.w > b.x &&
+    a.y < b.y + b.h &&
+    a.y + a.h > b.y
+  );
+}
+
+function openResultModal(won, title, msg) {
+  state.running = false;
+  resultModal.classList.remove("hidden");
+  resultIcon.textContent = won ? "🎉" : "💥";
+  resultTitle.textContent = title;
+  resultMsg.textContent = msg;
+
+  const hasNext = state.currentLevelIndex < LEVELS.length - 1;
+  if (won && hasNext) {
+    resultActionBtn.textContent = "Next Level ➔";
+    resultActionBtn.dataset.mode = "next";
+  } else {
+    resultActionBtn.textContent = "Play Again";
+    resultActionBtn.dataset.mode = "retry";
+  }
+}
+
+function gameLoop(now) {
+  if (!state.running) return;
+
+  const dt = Math.min(0.05, (now - state.lastFrameTime) / 1000);
+  state.lastFrameTime = now;
+
+  const lvl = LEVELS[state.currentLevelIndex];
+
+  // Countdown timer
+  state.timeLeft -= dt;
+  state.timerAccumulator += dt;
+  if (state.timerAccumulator >= 0.2) {
+    hudTimer.textContent = `${Math.max(0, Math.ceil(state.timeLeft))}s`;
+    state.timerAccumulator = 0;
   }
 
-  removePackageFromConveyor(packageId);
-  updateDashboardStats();
-  checkPhaseCompletion();
-}
+  if (state.timeLeft <= 0) {
+    playSfx("crash");
+    openResultModal(false, "Time's Up!", "Delivery time over aagiduchu. Try faster next time!");
+    return;
+  }
 
-function handleMissedPackage() {
-  currentState.totalAttempts++;
-  currentState.stressLevel = Math.min(100, currentState.stressLevel + 20);
-  playSound("sort-wrong");
-  updateDashboardStats();
-}
+  // Move player bike
+  let vx = 0;
+  let vy = 0;
+  if (state.keys["arrowleft"] || state.keys["a"]) vx -= 1;
+  if (state.keys["arrowright"] || state.keys["d"]) vx += 1;
+  if (state.keys["arrowup"] || state.keys["w"]) vy -= 1;
+  if (state.keys["arrowdown"] || state.keys["s"]) vy += 1;
 
-function assignPackageToVehicle(pkgType) {
-  const currentConfig = GAME_PHASES[currentState.currentPhaseIdx];
-  const targetVeh = currentConfig.vehicles.find(v => v.type === pkgType || v.type === "EXP" || v.type === "STD");
+  if (vx !== 0 && vy !== 0) {
+    vx *= 0.7071;
+    vy *= 0.7071;
+  }
 
-  if (targetVeh && targetVeh.currentCap < targetVeh.maxCap) {
-    targetVeh.currentCap++;
-    const bar = document.getElementById(`veh-bar-${targetVeh.id}`);
-    const countText = document.getElementById(`veh-count-${targetVeh.id}`);
-    const btn = document.getElementById(`veh-btn-${targetVeh.id}`);
+  state.bike.x += vx * state.bike.speed * dt;
+  state.bike.y += vy * state.bike.speed * dt;
 
-    if (bar && countText) {
-      bar.style.width = `${(targetVeh.currentCap / targetVeh.maxCap) * 100}%`;
-      countText.innerText = targetVeh.currentCap;
-      if (targetVeh.currentCap >= targetVeh.maxCap) {
-        btn.disabled = false;
-        btn.classList.remove("opacity-50", "cursor-not-allowed");
-        btn.classList.add("animate-bounce");
+  // Keep inside play area (including side curb near door)
+  state.bike.x = Math.max(95, Math.min(roadCanvas.width - 95 - state.bike.w, state.bike.x));
+  state.bike.y = Math.max(24, Math.min(roadCanvas.height - 24 - state.bike.h, state.bike.y));
+
+  // Spawn opposite traffic bikes
+  if (now - state.lastTrafficSpawn >= lvl.spawnDelay) {
+    spawnOppositeBike();
+    state.lastTrafficSpawn = now;
+  }
+
+  // Move opposite bikes & check collision
+  for (let i = state.traffic.length - 1; i >= 0; i--) {
+    const enemy = state.traffic[i];
+    enemy.y += enemy.speed * dt;
+
+    if (rectsOverlap(state.bike, enemy)) {
+      playSfx("crash");
+      openResultModal(false, "Bike Crash!", "Opposite bike-la modhitinga! Careful-ah ride pannunga.");
+      return;
+    }
+
+    if (enemy.y > roadCanvas.height + 80) {
+      state.traffic.splice(i, 1);
+    }
+  }
+
+  // Check Door Delivery
+  const deliveryZone = {
+    x: state.door.x - 16,
+    y: state.door.y - 12,
+    w: state.door.w + 32,
+    h: state.door.h + 24
+  };
+
+  if (rectsOverlap(state.bike, deliveryZone)) {
+    state.ordersDelivered++;
+    state.coins += lvl.reward;
+    playSfx("deliver");
+    updateHud();
+
+    if (state.ordersDelivered >= lvl.ordersNeeded) {
+      playSfx("win");
+      if (state.currentLevelIndex + 1 >= state.unlockedLevel && state.unlockedLevel < LEVELS.length) {
+        state.unlockedLevel = state.currentLevelIndex + 1;
       }
-    }
-  }
-}
-
-window.dispatchVehicle = function(vehId) {
-  const currentConfig = GAME_PHASES[currentState.currentPhaseIdx];
-  const veh = currentConfig.vehicles.find(v => v.id === vehId);
-  if (!veh || veh.currentCap < veh.maxCap) return;
-
-  veh.currentCap = 0;
-  currentState.revenue += 1000;
-  playSound("dispatch");
-
-  const bar = document.getElementById(`veh-bar-${veh.id}`);
-  const countText = document.getElementById(`veh-count-${veh.id}`);
-  const btn = document.getElementById(`veh-btn-${veh.id}`);
-
-  if (bar && countText && btn) {
-    bar.style.width = "0%";
-    countText.innerText = "0";
-    btn.disabled = true;
-    btn.classList.add("opacity-50", "cursor-not-allowed");
-    btn.classList.remove("animate-bounce");
-  }
-
-  updateDashboardStats();
-};
-
-function updateDashboardStats() {
-  const currentConfig = GAME_PHASES[currentState.currentPhaseIdx];
-  statRevenue.innerText = `₹${currentState.revenue.toLocaleString()}`;
-  statSorted.innerText = `${currentState.sortedCount} / ${currentConfig.targetPackages}`;
-
-  const accuracy = currentState.totalAttempts > 0 
-    ? Math.round((currentState.correctAttempts / currentState.totalAttempts) * 100) 
-    : 100;
-  statAccuracy.innerText = `${accuracy}%`;
-
-  stressBar.style.width = `${currentState.stressLevel}%`;
-}
-
-function checkPhaseCompletion() {
-  const currentConfig = GAME_PHASES[currentState.currentPhaseIdx];
-
-  if (currentState.sortedCount >= currentConfig.targetPackages) {
-    clearInterval(currentState.spawnTimer);
-    clearInterval(currentState.gameLoopTimer);
-    playSound("phase-complete");
-
-    // Unlock next level in Hub
-    if (currentState.currentPhaseIdx + 1 > currentState.unlockedPhase && currentState.unlockedPhase < GAME_PHASES.length - 1) {
-      currentState.unlockedPhase = currentState.currentPhaseIdx + 1;
-    }
-
-    if (currentState.currentPhaseIdx >= GAME_PHASES.length - 1) {
-      document.getElementById("modal-title").innerText = "🏆 Mastermind Champion!";
-      document.getElementById("modal-desc").innerText = `All 10 Cartoon levels completed! Total Revenue: ₹${currentState.revenue.toLocaleString()}`;
-      nextPhaseBtn.innerText = "Replay Level 🔄";
+      openResultModal(
+        true,
+        `${lvl.name} Complete!`,
+        `All food orders delivered on time! Earned ₹${lvl.reward} coins.`
+      );
+      return;
     } else {
-      document.getElementById("modal-title").innerText = `${currentConfig.title} Clear!`;
-      document.getElementById("modal-desc").innerText = `Shift complete with ₹${currentState.revenue.toLocaleString()} coins! Next Level Unlocked!`;
-      nextPhaseBtn.innerText = "Next Phase ➔";
+      placeDoorForOrder();
+      resetBikePosition();
+      updateHud();
     }
-
-    phaseCompleteModal.classList.remove("hidden");
   }
+
+  drawRoadScene();
+  drawMiniMap();
+  requestAnimationFrame(gameLoop);
 }
 
-nextPhaseBtn.addEventListener("click", () => {
-  phaseCompleteModal.classList.add("hidden");
-  if (currentState.currentPhaseIdx >= GAME_PHASES.length - 1) {
-    launchPhaseGame(0);
-  } else {
-    launchPhaseGame(currentState.currentPhaseIdx + 1);
-  }
-});
+function drawRoadScene() {
+  const ctx = roadCtx;
+  const w = roadCanvas.width;
+  const h = roadCanvas.height;
+
+  // Grass / Sidewalk background
+  ctx.fillStyle = "#14532d";
+  ctx.fillRect(0, 0, w, h);
+
+  // Sidewalks
+  ctx.fillStyle = "#334155";
+  ctx.fillRect(90, 0, w - 180, h);
+
+  // Main Road
+  ctx.fillStyle = "#1e293b";
+  ctx.fillRect(210, 0, 340, h);
+
+  // Road borders
+  ctx.fillStyle = "#f8fafc";
+  ctx.fillRect(210, 0, 5, h);
+  ctx.fillRect(545, 0, 5, h);
+
+  // Center dashed lane line
+  ctx.strokeStyle = "#facc15";
+  ctx.lineWidth = 4;
+  ctx.setLineDash([24, 20]);
+  ctx.beginPath();
+  ctx.moveTo(380, 0);
+  ctx.lineTo(380, h);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Customer Door Target
+  ctx.fillStyle = "#10b981";
+  ctx.fillRect(state.door.x, state.door.y, state.door.w, state.door.h);
+  ctx.strokeStyle = "#ecfdf5";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(state.door.x, state.door.y, state.door.w, state.door.h);
+
+  ctx.fillStyle = "#022c22";
+  ctx.font = "bold 11px sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("DOOR 🍔", state.door.x + state.door.w / 2, state.door.y + state.door.h / 2 + 4);
+
+  // Opposite Bikes (moving downward)
+  state.traffic.forEach((enemy) => {
+    ctx.fillStyle = "#f43f5e";
+    ctx.beginPath();
+    ctx.roundRect(enemy.x, enemy.y, enemy.w, enemy.h, 8);
+    ctx.fill();
+
+    ctx.fillStyle = "#ffe4e6";
+    ctx.font = "bold 10px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("▼", enemy.x + enemy.w / 2, enemy.y + 18);
+  });
+
+  // Delivery Boy Bike (Player)
+  ctx.fillStyle = "#f59e0b";
+  ctx.beginPath();
+  ctx.roundRect(state.bike.x, state.bike.y, state.bike.w, state.bike.h, 10);
+  ctx.fill();
+
+  ctx.strokeStyle = "#fef3c7";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.fillStyle = "#0f172a";
+  ctx.font = "bold 11px sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("YOU", state.bike.x + state.bike.w / 2, state.bike.y + 32);
+}
+
+function drawMiniMap() {
+  const ctx = mapCtx;
+  const mw = minimapCanvas.width;
+  const mh = minimapCanvas.height;
+  const sx = mw / roadCanvas.width;
+  const sy = mh / roadCanvas.height;
+
+  ctx.clearRect(0, 0, mw, mh);
+  ctx.fillStyle = "#090d16";
+  ctx.fillRect(0, 0, mw, mh);
+
+  // Mini road
+  ctx.fillStyle = "#1e293b";
+  ctx.fillRect(210 * sx, 0, 340 * sx, mh);
+
+  // Mini door
+  ctx.fillStyle = "#10b981";
+  ctx.fillRect(state.door.x * sx, state.door.y * sy, state.door.w * sx, state.door.h * sy);
+
+  // Mini opposite bikes
+  ctx.fillStyle = "#f43f5e";
+  state.traffic.forEach((enemy) => {
+    ctx.beginPath();
+    ctx.arc((enemy.x + enemy.w / 2) * sx, (enemy.y + enemy.h / 2) * sy, 4, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Mini player bike
+  ctx.fillStyle = "#fbbf24";
+  ctx.beginPath();
+  ctx.arc((state.bike.x + state.bike.w / 2) * sx, (state.bike.y + state.bike.h / 2) * sy, 5.5, 0, Math.PI * 2);
+  ctx.fill();
+}
